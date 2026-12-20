@@ -34,6 +34,7 @@ void ZActorUtilsDbgEffect::OnDrawDebugUI()
         return;
     }
 
+    DrawUIForSDKActorUtils();
     DrawUIForActorAIPerceptibilityDisabled();
     DrawUIForActorProxy();
     DrawUIForAIGoal();
@@ -41,6 +42,40 @@ void ZActorUtilsDbgEffect::OnDrawDebugUI()
     DrawUIForRagdollAttacher();
     DrawUIForSpeakEntity();
 }
+
+#pragma region ActorUtils
+void ZActorUtilsDbgEffect::DrawUIForSDKActorUtils()
+{
+    ImGui::PushID("##actor_utils");
+
+    if (ImGui::CollapsingHeader("ActorUtils"))
+    {
+
+        ImGui::SeparatorText("EActorStateFlags");
+        ImGui::BeginDisabled();
+
+        const auto s_eState = Utils::GetActorState(m_rTargetActor);
+
+#define AU_STATE_UI(FLAG)                                                  \
+    {                                                                      \
+        auto s_bFlag = HasFlag(s_eState, Utils::EActorStateFlags::##FLAG); \
+        ImGui::Checkbox("EActorStateFlags::" #FLAG, &s_bFlag);             \
+    }
+
+        AU_STATE_UI(Enabled);
+        AU_STATE_UI(Alive);
+        AU_STATE_UI(Pacified);
+        AU_STATE_UI(Dead);
+        AU_STATE_UI(Armed);
+
+#undef AU_STATE_UI
+
+        ImGui::EndDisabled();
+    }
+
+    ImGui::PopID();
+}
+#pragma endregion
 
 #pragma region ActorAIPerceptibilityDisabled
 void ZActorUtilsDbgEffect::DrawUIForActorAIPerceptibilityDisabled()
@@ -170,7 +205,6 @@ void ZActorUtilsDbgEffect::DrawUIForActorProxy()
 
 #undef ACTOR_PROXY_ACTION_UI
 
-
         if (ImGui::Button("Pacify All"))
         {
             for (const auto& s_rActor : Utils::GetActors(false, false))
@@ -283,49 +317,49 @@ void ZActorUtilsDbgEffect::DrawUIForAIModifier()
     {
         auto s_AiModifierBinding = GetAIModifierBinding(m_rTargetActor);
 
-#define AI_MODIFIER_UI(NAME)                       \
-    {                                              \
+#define AI_MODIFIER_UI(NAME)                                       \
+    {                                                              \
         auto s_bActive = s_AiModifierBinding.NAME.value_or(false); \
-        if (ImGui::Checkbox(#NAME, &s_bActive))    \
-        {                                          \
-            s_AiModifierBinding.NAME = s_bActive;  \
-        } \
+        if (ImGui::Checkbox(#NAME, &s_bActive))                    \
+        {                                                          \
+            s_AiModifierBinding.NAME = s_bActive;                  \
+        }                                                          \
     }
 
-    AI_MODIFIER_UI(m_bIgnoreLowNoise);
-    AI_MODIFIER_UI(m_bIgnoreSillyHitman);
-    AI_MODIFIER_UI(m_bIgnoreAnnoyingHitman);
-    AI_MODIFIER_UI(m_bIgnoreDistractions);
-    AI_MODIFIER_UI(m_bIgnoreAccidents);
-    AI_MODIFIER_UI(m_bIgnoreDeadBodies);
-    AI_MODIFIER_UI(m_bDisableDeadBodySensor);
-    AI_MODIFIER_UI(m_bIgnoreWeapons);
-    AI_MODIFIER_UI(m_bIgnoreTrespassing);
-    AI_MODIFIER_UI(m_bIgnoreLockdown);
-    AI_MODIFIER_UI(m_bDisableHelpCivilian);
-    AI_MODIFIER_UI(m_bNeverSpectate);
-    AI_MODIFIER_UI(m_bDeafAndBlind);
-    AI_MODIFIER_UI(m_bWantsPrivacy);
-    AI_MODIFIER_UI(m_bOneHitpoint);
-    AI_MODIFIER_UI(m_bBlockDeadlyThrow);
-    AI_MODIFIER_UI(m_bBlockMelee);
-    AI_MODIFIER_UI(m_bBlockDeath);
-    AI_MODIFIER_UI(m_bSuppressSocialGreeting);
+        AI_MODIFIER_UI(m_bIgnoreLowNoise);
+        AI_MODIFIER_UI(m_bIgnoreSillyHitman);
+        AI_MODIFIER_UI(m_bIgnoreAnnoyingHitman);
+        AI_MODIFIER_UI(m_bIgnoreDistractions);
+        AI_MODIFIER_UI(m_bIgnoreAccidents);
+        AI_MODIFIER_UI(m_bIgnoreDeadBodies);
+        AI_MODIFIER_UI(m_bDisableDeadBodySensor);
+        AI_MODIFIER_UI(m_bIgnoreWeapons);
+        AI_MODIFIER_UI(m_bIgnoreTrespassing);
+        AI_MODIFIER_UI(m_bIgnoreLockdown);
+        AI_MODIFIER_UI(m_bDisableHelpCivilian);
+        AI_MODIFIER_UI(m_bNeverSpectate);
+        AI_MODIFIER_UI(m_bDeafAndBlind);
+        AI_MODIFIER_UI(m_bWantsPrivacy);
+        AI_MODIFIER_UI(m_bOneHitpoint);
+        AI_MODIFIER_UI(m_bBlockDeadlyThrow);
+        AI_MODIFIER_UI(m_bBlockMelee);
+        AI_MODIFIER_UI(m_bBlockDeath);
+        AI_MODIFIER_UI(m_bSuppressSocialGreeting);
 
 #undef AI_MODIFIER_UI
 
-    if (ImGui::Button("Set"))
-    {
-        s_AiModifierBinding.Set();
+        if (ImGui::Button("Set"))
+        {
+            s_AiModifierBinding.Set();
+        }
+
+        if (ImGui::Button("Clear"))
+        {
+            s_AiModifierBinding.Clear();
+        }
     }
 
-    if (ImGui::Button("Clear"))
-    {
-        s_AiModifierBinding.Clear();
-    }
-}
-
-ImGui::PopID();
+    ImGui::PopID();
 }
 #pragma endregion
 

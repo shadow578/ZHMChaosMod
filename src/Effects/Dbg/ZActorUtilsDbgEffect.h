@@ -23,6 +23,9 @@ class ZActorUtilsDbgEffect final : public ZActorUtilsEffectBase
   private:
     TEntityRef<ZActor> m_rTargetActor;
 
+  private: // ActorUtils.h
+    void DrawUIForSDKActorUtils();
+
   private: // ActorAIPerceptibilityDisabled
     void DrawUIForActorAIPerceptibilityDisabled();
 

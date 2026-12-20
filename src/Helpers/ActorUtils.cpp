@@ -30,7 +30,8 @@ std::vector<TEntityRef<ZActor>> Utils::GetActors(const bool p_bIncludeDead, cons
             continue;
         }
 
-        if ((!p_bIncludeDead && s_rActor.m_pInterfaceRef->IsDead()) || (!p_bIncludePacified && s_rActor.m_pInterfaceRef->IsPacified()))
+        const auto s_eState = GetActorState(s_rActor);
+        if ((!p_bIncludeDead && HasFlag(s_eState, EActorStateFlags::Dead)) || (!p_bIncludePacified && HasFlag(s_eState, EActorStateFlags::Pacified)))
         {
             continue;
         }
@@ -310,4 +311,32 @@ bool Utils::SetActorOutfit(TEntityRef<ZActor> p_rActor, const std::string& p_sCo
     );
 
     return true;
+}
+
+Utils::EActorStateFlags Utils::GetActorState(const TEntityRef<ZActor> p_rActor)
+{
+    // ZActor's methods for detecting the state of actors are quite unintuitive:
+    // - when Pacified: IsDead() = true, IsAlive = false, IsPacified() = true, m_bAlive = false
+    // - when Killed:   IsDead() = true, IsAlive = false, IsPacified() = false, m_bAlive = false
+    //
+    // i gues for IOI, a pacified actor is considered "dead" in the sense that they cannot do anything...
+    // for our purposes, we'd want a clear distinction between dead and pacified actors.
+    // thus, this method does some additional checks to determine the actual state of the actor, which is then used for comparison in the effect logic.
+
+    const auto s_bIsPacified = p_rActor.m_pInterfaceRef->IsPacified();
+    const auto s_bIsDead = p_rActor.m_pInterfaceRef->IsDead();
+
+    auto s_State = EActorStateFlags::None;
+    if (p_rActor.m_pInterfaceRef->m_bEnabled)
+        s_State |= EActorStateFlags::Enabled;
+    if (p_rActor.m_pInterfaceRef->m_bAlive)
+        s_State |= EActorStateFlags::Alive;
+    if (s_bIsPacified)
+        s_State |= EActorStateFlags::Pacified;
+    if (s_bIsDead && !s_bIsPacified) // only consider dead when not pacified, see comment above
+        s_State |= EActorStateFlags::Dead;
+    if (!!GetMainWeapon(p_rActor))
+        s_State |= EActorStateFlags::Armed;
+
+    return s_State;
 }

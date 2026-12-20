@@ -5,10 +5,45 @@
 #include <Glacier/ZActor.h>
 #include <Glacier/ZMath.h>
 
+#include <Helpers/BitmaskEnum.h>
+
 class ZSpatialEntity;
 
 namespace Utils
 {
+    enum class EActorStateFlags : uint8_t
+    {
+        /**
+         * Nothing.
+         */
+        None = 0,
+
+        /**
+         * Actor is enabled in the scene.
+         */
+        Enabled = 1 << 0,
+
+        /**
+         * Actor is considered alive (walking and stuff).
+         */
+        Alive = 1 << 1,
+
+        /**
+         * Actor is actually pacified, and not dead. Can revive still.
+         */
+        Pacified = 1 << 2,
+
+        /**
+         * Actor is fully dead.
+         */
+        Dead = 1 << 3,
+
+        /**
+         * Actor is armed (has a main weapon equipped).
+         */
+        Armed = 1 << 4,
+    };
+
     /**
      * Get all active actors in the scene.
      * @param p_bIncludeDead Include dead actors?
@@ -90,4 +125,12 @@ namespace Utils
      * @param p_nOutfitVariationIndex Index of the outfit variation to use.
      */
     bool SetActorOutfit(TEntityRef<ZActor> p_rActor, const std::string& p_sCommonName, const uint8_t p_nCharsetIndex = 0, const uint8_t p_nOutfitVariationIndex = 0);
+
+    /**
+     * Helper to get the actual healt stauts of an actor, as ZActor::IsDead() and ZActor::IsPacified() are quite unintuitive.
+     * @param p_rActor Actor to get health status for.
+     */
+    EActorStateFlags GetActorState(const TEntityRef<ZActor> p_rActor);
 }; // namespace Utils
+
+MAKE_BITMASK_ENUM(Utils::EActorStateFlags);
