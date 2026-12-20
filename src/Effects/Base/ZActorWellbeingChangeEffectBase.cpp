@@ -2,6 +2,8 @@
 
 #include "Helpers/ActorUtils.h"
 
+using Utils::EActorStateFlags;
+
 void ZActorWellbeingChangeEffectBase::Start()
 {
     // note: next frame update will populate the initial states
@@ -22,7 +24,7 @@ void ZActorWellbeingChangeEffectBase::OnSlowUpdate(const float32 p_fDeltaTime, c
         return;
     }
 
-    for (auto& s_rActor : Utils::GetActors(true, true))
+    for (auto& s_rActor : Utils::GetActors(EActorStateFlags::Enabled))
     {
         const auto s_CurrentState = GetActorState(s_rActor);
 
@@ -50,7 +52,7 @@ ZActorWellbeingChangeEffectBase::SActorState ZActorWellbeingChangeEffectBase::Ge
     const auto s_State = Utils::GetActorState(p_rActor);
 
     return {
-        .m_bDead = HasFlag(s_State, Utils::EActorStateFlags::Dead),
-        .m_bPacified = HasFlag(s_State, Utils::EActorStateFlags::Pacified),
+        .m_bDead = HasFlag(s_State, EActorStateFlags::Dead),
+        .m_bPacified = HasFlag(s_State, EActorStateFlags::Pacified),
     };
 }

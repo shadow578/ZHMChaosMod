@@ -7,6 +7,8 @@
 #include "Helpers/PlayerUtils.h"
 #include "Helpers/ImGuiExtras.h"
 
+using Utils::EActorStateFlags;
+
 #define TAG "[ZPacifyForcefieldEffect] "
 
 void ZPacifyForcefieldEffect::OnDrawDebugUI()
@@ -36,7 +38,10 @@ void ZPacifyForcefieldEffect::Stop()
     m_bActive = false;
 
     // un-pacify all actors we pacified during the effect
-    for (auto& s_rActor : Utils::GetActors(false, true))
+    for (auto& s_rActor : Utils::GetActors(
+             EActorStateFlags::Enabled,
+             EActorStateFlags::Dead
+         ))
     {
         if (!ActorIsPacifiedByUs(s_rActor))
         {
@@ -68,7 +73,13 @@ void ZPacifyForcefieldEffect::OnSlowUpdate(const float32 p_fDeltaTime, const flo
     // NOTE: not passing radius or max actors to GetNearbyActors here, as we want to un-pacify actors once
     // they leave the radius.
     // we DO need to include pacified actors, as we need to un-pacify them once they leave the radius.
-    for (const auto& [s_rActor, s_fDistance] : Utils::GetNearbyActors(s_mPlayerTrans.Pos, INT_MAX, FLT_MAX, false, true))
+    for (const auto& [s_rActor, s_fDistance] : Utils::GetNearbyActors(
+             s_mPlayerTrans.Pos,
+             INT_MAX,
+             FLT_MAX,
+             EActorStateFlags::Enabled,
+             EActorStateFlags::Dead
+         ))
     {
         // un-pacify actor outside of radius
         if (s_fDistance > m_fRadius)
@@ -112,7 +123,7 @@ void ZPacifyForcefieldEffect::PacifyAndTrackActor(const TEntityRef<ZActor>& p_rA
 {
     // abort if not enabled or not alive, as pacifying those may crash the game.
     const auto s_eFlags = Utils::GetActorState(p_rActor);
-    if (!HasFlag(s_eFlags, Utils::EActorStateFlags::Enabled | Utils::EActorStateFlags::Alive))
+    if (!HasFlag(s_eFlags, EActorStateFlags::Enabled | EActorStateFlags::Alive))
     {
         return;
     }
@@ -120,7 +131,7 @@ void ZPacifyForcefieldEffect::PacifyAndTrackActor(const TEntityRef<ZActor>& p_rA
     // pacify & track only if the actor is not already pacified by us.
     // this ensures a) we don't have duplicates in m_aPacifiedActors, and
     // b) we don't un-pacify actors that were pacified by other means.
-    if (HasFlag(s_eFlags, Utils::EActorStateFlags::Pacified) || ActorIsPacifiedByUs(p_rActor))
+    if (HasFlag(s_eFlags, EActorStateFlags::Pacified) || ActorIsPacifiedByUs(p_rActor))
     {
         return;
     }
@@ -149,7 +160,7 @@ void ZPacifyForcefieldEffect::ReviveAndUntrackActor(const TEntityRef<ZActor>& p_
 bool ZPacifyForcefieldEffect::ActorIsPacifiedByUs(const TEntityRef<ZActor>& p_rActor) const
 {
     // if actor is not pacified, we cannot have pacified them
-    if (!HasFlag(Utils::GetActorState(p_rActor), Utils::EActorStateFlags::Pacified))
+    if (!HasFlag(Utils::GetActorState(p_rActor), EActorStateFlags::Pacified))
     {
         return false;
     }

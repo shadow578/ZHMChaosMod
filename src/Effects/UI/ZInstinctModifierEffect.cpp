@@ -6,13 +6,15 @@
 #include "Helpers/ActorUtils.h"
 #include "Helpers/EntityUtils.h"
 
+using Utils::EActorStateFlags;
+
 const std::string c_GlowTypePropertyName = "m_eGlowType";
 
 void ZInstinctModifierEffectBase::Start()
 {
     m_mOriginalGlowTypes.clear();
 
-    for (auto& s_rActor : Utils::GetActors(true, true))
+    for (auto& s_rActor : Utils::GetActors(EActorStateFlags::Enabled))
     {
         if (!s_rActor)
         {

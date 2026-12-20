@@ -8,6 +8,8 @@
 #include "Helpers/ActorUtils.h"
 #include "Helpers/PlayerUtils.h"
 
+using Utils::EActorStateFlags;
+
 #define TAG "[ZExplodeActorsOnTouchEffect] "
 
 constexpr float32 c_fRadius = 0.75f;
@@ -28,7 +30,7 @@ void ZExplodeActorsOnTouchEffect::OnSlowUpdate(const float32 p_fDeltaTime, const
 
     // spawn explosion at all nearby actors
     m_fNearestActorDistance = 9999.0f;
-    for (const auto& s_rActor : Utils::GetActors(true, true))
+    for (const auto& s_rActor : Utils::GetActors(EActorStateFlags::Enabled))
     {
         const auto* s_pActorSpatial = s_rActor.m_entityRef.QueryInterface<ZSpatialEntity>();
         if (!s_pActorSpatial)

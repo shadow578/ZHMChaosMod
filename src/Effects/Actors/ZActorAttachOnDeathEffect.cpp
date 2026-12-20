@@ -13,6 +13,8 @@
 #include "Helpers/ActorUtils.h"
 #include "Helpers/EntityUtils.h"
 
+using Utils::EActorStateFlags;
+
 #define TAG "[ZActorAttachOnDeathEffect] "
 
 bool ZActorAttachOnDeathEffect::Available() const
@@ -63,7 +65,13 @@ void ZActorAttachOnDeathEffect::OnSlowUpdate(const float32 p_fDeltaTime, const f
     const auto s_rPlayerHead = Utils::GetPlayerHeadAttachEntity(s_rPlayer);
     const auto s_rPlayerSpatial = TEntityRef<ZSpatialEntity>(s_rPlayer.m_entityRef);
     const auto s_mPlayerTransform = s_rPlayerSpatial.m_pInterfaceRef->GetObjectToWorldMatrix();
-    for (auto& [s_rNearbyActor, s_fDistance]: Utils::GetNearbyActors(s_mPlayerTransform.Pos, 999, m_fDetachDistance, true, true))
+    for (auto& [s_rNearbyActor, s_fDistance] : Utils::GetNearbyActors(
+             s_mPlayerTransform.Pos,
+             999,
+             m_fDetachDistance,
+             EActorStateFlags::Enabled,
+             EActorStateFlags::None
+         ))
     {
         if (auto s_RagdollBinding = GetRagdollAttacherBinding(s_rNearbyActor))
         {

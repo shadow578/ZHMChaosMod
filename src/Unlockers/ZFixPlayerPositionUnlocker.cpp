@@ -35,7 +35,7 @@ void ZFixPlayerPositionUnlocker::Start()
     }
 
     /*
-    auto s_Actor = Utils::GetRandomActor(true);
+    auto s_Actor = Utils::GetRandomActor(Utils::EActorStateFlags::Enabled | Utils::EActorStateFlags::Alive);
     auto s_Player = Utils::GetLocalPlayer();
     if (!s_Actor || !s_Player)
     {

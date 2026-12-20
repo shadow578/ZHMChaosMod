@@ -11,6 +11,8 @@
 #include "Helpers/PlayerUtils.h"
 #include "Helpers/ImGuiExtras.h"
 
+using Utils::EActorStateFlags;
+
 #define TAG "[ZActorUtilsDbgEffect] "
 
 void ZActorUtilsDbgEffect::OnDrawDebugUI()
@@ -58,7 +60,7 @@ void ZActorUtilsDbgEffect::DrawUIForSDKActorUtils()
 
 #define AU_STATE_UI(FLAG)                                                  \
     {                                                                      \
-        auto s_bFlag = HasFlag(s_eState, Utils::EActorStateFlags::##FLAG); \
+        auto s_bFlag = HasFlag(s_eState, EActorStateFlags::##FLAG); \
         ImGui::Checkbox("EActorStateFlags::" #FLAG, &s_bFlag);             \
     }
 
@@ -207,7 +209,10 @@ void ZActorUtilsDbgEffect::DrawUIForActorProxy()
 
         if (ImGui::Button("Pacify All"))
         {
-            for (const auto& s_rActor : Utils::GetActors(false, false))
+            for (const auto& s_rActor : Utils::GetActors(
+                     EActorStateFlags::Enabled,
+                     EActorStateFlags::Dead | EActorStateFlags::Pacified
+                 ))
             {
                 if (auto s_ActorProxyBinding = GetActorProxyBinding(s_rActor))
                 {

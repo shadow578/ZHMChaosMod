@@ -9,6 +9,8 @@
 #include "Helpers/ActorUtils.h"
 #include "Helpers/PlayerUtils.h"
 
+using Utils::EActorStateFlags;
+
 #define TAG "[ZExplodeNearbyActorsEffect] "
 
 void ZExplodeNearbyActorsEffect::Start()
@@ -21,7 +23,10 @@ void ZExplodeNearbyActorsEffect::Start()
     }
 
     // spawn explosion at all nearby actors
-    for (const auto& s_rActor : Utils::GetActors(false, false))
+    for (const auto& s_rActor : Utils::GetActors(
+             EActorStateFlags::Enabled,
+             EActorStateFlags::Dead | EActorStateFlags::Pacified
+         ))
     {
         const auto* s_pActorSpatial = s_rActor.m_entityRef.QueryInterface<ZSpatialEntity>();
         if (!s_pActorSpatial)

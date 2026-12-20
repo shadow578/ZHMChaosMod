@@ -4,6 +4,8 @@
 #include "Helpers/ActorUtils.h"
 #include "Helpers/EntityUtils.h"
 
+using Utils::EActorStateFlags;
+
 void ZInvisibleActorsEffect::Start()
 {
     ZMinimapNoActorsEffect::Start();
@@ -18,7 +20,7 @@ void ZInvisibleActorsEffect::Stop()
 
 void ZInvisibleActorsEffect::SetAllActorsVisibility(const bool p_bVisible)
 {
-    for (auto& s_rActor : Utils::GetActors(true, true))
+    for (auto& s_rActor : Utils::GetActors(EActorStateFlags::Enabled))
     {
         if (!s_rActor)
         {

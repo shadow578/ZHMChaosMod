@@ -13,6 +13,8 @@
 #include "Entity/Bindings/SPIPCameraCustomEventBinding.h"
 #include "Entity/EntityIds.h"
 
+using Utils::EActorStateFlags;
+
 void ZLiveReactionCamEffect::LoadResources()
 {
     m_pPIPCameraSpawner = ZTemplateEntitySpawner::Create<"[assembly:/_pro/design/templates/camera/pictureinpicture.template?/pip_camera_custom_event.entitytemplate].pc_entitytype">();
@@ -91,7 +93,7 @@ void ZLiveReactionCamEffect::Stop()
 
 TEntityRef<ZSpatialEntity> ZLiveReactionCamEffect::GetRandomActorHeadAttachEntity()
 {
-    const auto s_rActor = Utils::GetRandomActor(true);
+    const auto s_rActor = Utils::GetRandomActor(EActorStateFlags::Enabled | EActorStateFlags::Alive);
     if (!s_rActor)
     {
         return {};

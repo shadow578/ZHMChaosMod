@@ -12,7 +12,10 @@
 
 #define TAG "[ActorUtils] "
 
-std::vector<TEntityRef<ZActor>> Utils::GetActors(const bool p_bIncludeDead, const bool p_bIncludePacified)
+std::vector<TEntityRef<ZActor>> Utils::GetActors(
+    const EActorStateFlags p_eIncludeIf,
+    const EActorStateFlags p_eExcludeIf
+)
 {
     std::vector<TEntityRef<ZActor>> s_aActors;
 
@@ -24,14 +27,13 @@ std::vector<TEntityRef<ZActor>> Utils::GetActors(const bool p_bIncludeDead, cons
     for (auto& s_rActor : Globals::ActorManager->m_activatedActors)
     {
         if (!s_rActor
-            || !Utils::IsReasonableEntityRef(s_rActor)
-            || !s_rActor.m_pInterfaceRef->m_bEnabled)
+            || !Utils::IsReasonableEntityRef(s_rActor))
         {
             continue;
         }
 
         const auto s_eState = GetActorState(s_rActor);
-        if ((!p_bIncludeDead && HasFlag(s_eState, EActorStateFlags::Dead)) || (!p_bIncludePacified && HasFlag(s_eState, EActorStateFlags::Pacified)))
+        if (!HasFlag(s_eState, p_eIncludeIf) || HasAnyFlag(s_eState, p_eExcludeIf))
         {
             continue;
         }
@@ -42,9 +44,9 @@ std::vector<TEntityRef<ZActor>> Utils::GetActors(const bool p_bIncludeDead, cons
     return s_aActors;
 }
 
-TEntityRef<ZActor> Utils::GetRandomActor(const bool p_bRequireAlive)
+TEntityRef<ZActor> Utils::GetRandomActor(const EActorStateFlags p_eIncludeIf)
 {
-    auto s_aActors = GetActors(!p_bRequireAlive, !p_bRequireAlive);
+    auto s_aActors = GetActors(p_eIncludeIf);
     if (s_aActors.empty())
     {
         return {};
@@ -57,8 +59,8 @@ std::vector<std::pair<TEntityRef<ZActor>, float32>> Utils::GetNearbyActors(
     const float4& p_vPosition,
     const int p_nMaxCount,
     const float32 p_fRadius,
-    const bool p_bIncludeDead,
-    const bool p_bIncludePacified
+    const EActorStateFlags p_eIncludeIf,
+    const EActorStateFlags p_eExcludeIf
 )
 {
     if (p_nMaxCount == 0)
@@ -69,7 +71,7 @@ std::vector<std::pair<TEntityRef<ZActor>, float32>> Utils::GetNearbyActors(
     TEntityRef<ZActor> s_rClosestActor = {};
     float32 s_fClosestDistance = FLT_MAX;
     std::vector<std::pair<TEntityRef<ZActor>, float32>> s_aNearbyActors;
-    for (auto& s_rActor : Utils::GetActors(p_bIncludeDead, p_bIncludePacified))
+    for (auto& s_rActor : Utils::GetActors(p_eIncludeIf, p_eExcludeIf))
     {
         const auto* s_pActorSpatial = s_rActor.m_entityRef.QueryInterface<ZSpatialEntity>();
         if (!s_pActorSpatial)
