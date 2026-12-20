@@ -36,4 +36,28 @@ struct SZAIModifierActorBinding : public SEntityBinding
 
     INPUT_PIN(Set);   // Set the modifiers
     INPUT_PIN(Clear); // Clear the modifiers
+
+    inline void ResetSettings()
+    {
+        m_nScope = EAIModifierScope::AIMS_Override;
+        m_bIgnoreLowNoise = false;
+        m_bIgnoreSillyHitman = false;
+        m_bIgnoreAnnoyingHitman = false;
+        m_bIgnoreDistractions = false;
+        m_bIgnoreAccidents = false;
+        m_bIgnoreDeadBodies = false;
+        m_bDisableDeadBodySensor = false;
+        m_bIgnoreWeapons = false;
+        m_bIgnoreTrespassing = false;
+        m_bIgnoreLockdown = false;
+        m_bDisableHelpCivilian = false;
+        m_bNeverSpectate = false;
+        m_bDeafAndBlind = false;
+        m_bWantsPrivacy = false;
+        m_bOneHitpoint = false;
+        m_bBlockDeadlyThrow = false;
+        m_bBlockMelee = false;
+        m_bBlockDeath = false;
+        m_bSuppressSocialGreeting = false;
+    }
 };
