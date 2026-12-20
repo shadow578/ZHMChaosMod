@@ -102,7 +102,6 @@ void ZActorAttachOnDeathEffect::OnSlowUpdate(const float32 p_fDeltaTime, const f
             }
         }
     }
-
 }
 
 void ZActorAttachOnDeathEffect::OnActorWellbeingChanged(TEntityRef<ZActor> p_rActor, const SActorState& p_OldState, const SActorState& p_NewState)
@@ -139,4 +138,4 @@ void ZActorAttachOnDeathEffect::OnActorPerished(TEntityRef<ZActor> p_rActor)
 }
 
 // thb kinda disturbing effect
-//REGISTER_CHAOS_EFFECT(ZActorAttachOnDeathEffect);
+// REGISTER_CHAOS_EFFECT(ZActorAttachOnDeathEffect);

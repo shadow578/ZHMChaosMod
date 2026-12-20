@@ -58,10 +58,10 @@ void ZActorUtilsDbgEffect::DrawUIForSDKActorUtils()
 
         const auto s_eState = Utils::GetActorState(m_rTargetActor);
 
-#define AU_STATE_UI(FLAG)                                                  \
-    {                                                                      \
+#define AU_STATE_UI(FLAG)                                           \
+    {                                                               \
         auto s_bFlag = HasFlag(s_eState, EActorStateFlags::##FLAG); \
-        ImGui::Checkbox("EActorStateFlags::" #FLAG, &s_bFlag);             \
+        ImGui::Checkbox("EActorStateFlags::" #FLAG, &s_bFlag);      \
     }
 
         AU_STATE_UI(Enabled);
