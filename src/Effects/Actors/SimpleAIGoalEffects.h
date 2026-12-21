@@ -1,18 +1,16 @@
 #pragma once
 #include "Effects/Base/Companion/ZActorUtilsEffectBase.h"
 
-#include <functional>
-#include <utility>
+#include <vector>
 
-class ZSimpleAIModifierEffect : public ZActorUtilsEffectBase
+class ZSimpleAIGoalEffect : public ZActorUtilsEffectBase
 {
   public:
-    using FlagSetter = std::function<void(SZAIModifierActorBinding&)>;
-
-    explicit ZSimpleAIModifierEffect(std::string p_sNameSuffix, std::string p_sDisplayName, FlagSetter p_FlagSetter)
+    explicit ZSimpleAIGoalEffect(std::string p_sNameSuffix, std::string p_sDisplayName, EAIGoal p_eGoal, float32 p_fRadius = 50.f)
         : m_sNameSuffix(p_sNameSuffix),
           m_sDisplayName(p_sDisplayName),
-          m_FlagSetter(std::move(p_FlagSetter))
+          m_eGoal(p_eGoal),
+          m_fRadius(p_fRadius)
     {
     }
 
@@ -37,7 +35,10 @@ class ZSimpleAIModifierEffect : public ZActorUtilsEffectBase
     }
 
   private:
-    std::string m_sNameSuffix;
-    std::string m_sDisplayName;
-    const FlagSetter m_FlagSetter;
+    const std::string m_sNameSuffix;
+    const std::string m_sDisplayName;
+    const EAIGoal m_eGoal;
+    const float m_fRadius;
+
+    std::vector<TEntityRef<ZActor>> m_aAffectedActors;
 };
