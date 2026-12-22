@@ -145,6 +145,9 @@ namespace EntityId
                 // > ActorAIPerceptibilityDisable
                 constexpr entityId_t ActorAIPerceptibilityDisable = 0xcafe14e90caae055;
 
+                // > ActorPickerEffectDrama_Simple
+                constexpr entityId_t ActorPickerEffectDramaSimple = 0xcafe2878ddcb44d2;
+
                 // > ActorProxy
                 constexpr entityId_t ActorProxy = 0xcafe0197a1ed5c09;
 

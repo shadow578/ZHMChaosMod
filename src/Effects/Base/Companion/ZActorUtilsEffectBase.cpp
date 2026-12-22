@@ -7,6 +7,11 @@ SZActorAIPerceptibilityDisableEntityBinding ZActorUtilsEffectBase::GetActorAIPer
     return SZActorAIPerceptibilityDisableEntityBinding(Utils::GetSubEntity(p_rActor.m_entityRef, EntityId::CompanionMod::NPCActor::ActorUtils::ActorAIPerceptibilityDisable));
 }
 
+SZActorPickerEffectDramaEntityBinding ZActorUtilsEffectBase::GetActorPickerEffectDramaBinding(const TEntityRef<ZActor> p_rActor) const
+{
+    return SZActorPickerEffectDramaEntityBinding(Utils::GetSubEntity(p_rActor.m_entityRef, EntityId::CompanionMod::NPCActor::ActorUtils::ActorPickerEffectDramaSimple));
+}
+
 SZActorProxyEntityBinding ZActorUtilsEffectBase::GetActorProxyBinding(const TEntityRef<ZActor> p_rActor) const
 {
     return SZActorProxyEntityBinding(Utils::GetSubEntity(p_rActor.m_entityRef, EntityId::CompanionMod::NPCActor::ActorUtils::ActorProxy));

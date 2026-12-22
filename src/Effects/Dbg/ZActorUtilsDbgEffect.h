@@ -3,6 +3,9 @@
 
 #include <Glacier/ZEntity.h>
 
+#include <vector>
+
+class ZResourceProvider;
 class ZActor;
 
 /**
@@ -11,6 +14,8 @@ class ZActor;
 class ZActorUtilsDbgEffect final : public ZActorUtilsEffectBase
 {
   public:
+    void LoadResources() override;
+    void OnClearScene() override;
     void Start() override {}
 
     void OnDrawDebugUI() override;
@@ -28,6 +33,13 @@ class ZActorUtilsDbgEffect final : public ZActorUtilsEffectBase
 
   private: // ActorAIPerceptibilityDisabled
     void DrawUIForActorAIPerceptibilityDisabled();
+
+  private: // ActorPickerEffectDrama
+    std::vector<std::unique_ptr<ZResourceProvider>> m_apEffectDramaResources;
+
+    void LoadResourcesForActorPickerEffectDrama();
+    void ClearSceneForActorPickerEffectDrama();
+    void DrawUIForActorPickerEffectDrama();
 
   private: // ActorProxy
     void DrawUIForActorProxy();
