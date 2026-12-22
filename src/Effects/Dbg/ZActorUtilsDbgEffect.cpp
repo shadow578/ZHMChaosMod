@@ -111,11 +111,11 @@ constexpr auto g_asEffectDramaResourcePaths = std::to_array<std::string_view>( /
         "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimstand_high_joint.entitytemplate].pc_entitytemplate", // idk, actor is pacified.
 
         // CHUNK21 -> season 1
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimatrium.entitytemplate].pc_entitytemplate",
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimatrium.entitytemplate].pc_entitytemplate", // actor starts coughing, then is pacified.
 
         // CHUNK22 hokkaido
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimsauna.entitytemplate].pc_entitytemplate",
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimsit_sick_unnoticed.entitytemplate].pc_entitytype"
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimsauna.entitytemplate].pc_entitytemplate",         // actor dies of heat (sauna kill in hokkaido).
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimsit_sick_unnoticed.entitytemplate].pc_entitytype" // actor dies of poison while sitting, remains seated after death.
     }
 );
 
@@ -164,7 +164,7 @@ void ZActorUtilsDbgEffect::DrawUIForActorPickerEffectDrama()
             if (ImGui::Button(fmt::format("Start {}", s_pResource->GetResourcePath()).c_str()))
             {
                 s_Binding.m_pDramaTemplate = s_pResource->GetResourceID();
-                s_Binding.Start();
+                s_Binding.Start(m_rTargetActor);
             }
 
             if (!s_bAvailable)

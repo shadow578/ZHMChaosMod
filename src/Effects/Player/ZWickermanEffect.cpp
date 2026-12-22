@@ -58,7 +58,7 @@ void ZWickermanEffect::OnSlowUpdate(const float32 p_fDeltaTime, const float32 p_
         if (auto s_Binding = GetActorPickerEffectDramaBinding(s_rActor))
         {
             s_Binding.m_pDramaTemplate = m_pDeathAnimBurnResource->GetResourceID();
-            s_Binding.Start();
+            s_Binding.Start(s_rActor);
         }
     }
 }

@@ -93,10 +93,22 @@ struct SEntityBinding
         m_rEntity.SignalInputPin(#NAME); \
     }
 
-#define OUTPUT_PIN(NAME)                 \
-    inline void NAME##_Out()             \
-    {                                    \
-        m_rEntity.SignalInputPin(#NAME); \
+#define INPUT_PIN_PARAM(NAME, TYPE)                                       \
+    inline void NAME(const TYPE p_Param)                                  \
+    {                                                                     \
+        m_rEntity.SignalInputPin(#NAME, ZObjectRef::From<TYPE>(p_Param)); \
+    }
+
+#define OUTPUT_PIN(NAME)                  \
+    inline void Out_##NAME()              \
+    {                                     \
+        m_rEntity.SignalOutputPin(#NAME); \
+    }
+
+#define OUTPUT_PIN_PARAM(NAME, TYPE)                                       \
+    inline void Out_##NAME(const TYPE p_Param)                             \
+    {                                                                      \
+        m_rEntity.SignalOutputPin(#NAME, ZObjectRef::From<TYPE>(p_Param)); \
     }
 
 #define EXPOSED_INTERFACE(INTERFACE, NAME)           \
