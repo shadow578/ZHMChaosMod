@@ -19,5 +19,6 @@ struct SZActorPickerEffectDramaEntityBinding : public SEntityBinding
     // Immediately starts the effect on call.
     // ActorUtils handles this via forwarding pin "Pick" on ActorPicker_Self.
     // this is ofc only available when bound to the entity in ActorUtils.
+    // FIXME: Start() only works once!
     INPUT_PIN(Start);
 };

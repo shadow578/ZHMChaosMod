@@ -98,17 +98,17 @@ void ZActorUtilsDbgEffect::DrawUIForSDKActorUtils()
 constexpr auto g_asEffectDramaResourcePaths = std::to_array<std::string_view>( //
     {
         // CHUNK0 super -> all
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/animstand_poison_sick.entitytemplate].pc_entitytype",
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_burn.entitytemplate].pc_entitytemplate", // ? re-defined in CHUNK26
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_electric_gecko_artexhibit.entitytemplate].pc_entitytemplate",
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_electric.entitytemplate].pc_entitytemplate", // broken? re-defined in CHUNK21
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_piano.entitytemplate].pc_entitytype",
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_poison.entitytemplate].pc_entitytemplate",
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanim_dart.entitytemplate].pc_entitytype",
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimstand_bananaslip.entitytemplate].pc_entitytype",
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/animstand_poison_sick.entitytemplate].pc_entitytype",                        // actor gets sick, seeks bathroom (like poisoned by rat poison).
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_burn.entitytemplate].pc_entitytemplate",                      // actor burns (~10s) and dies (like colorado Wicker Man easter egg). death is considered accident.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_electric_gecko_artexhibit.entitytemplate].pc_entitytemplate", // actor is electrocuted (~8s) and dies.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_electric.entitytemplate].pc_entitytemplate",                  // variation of above, looks almost identical.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_piano.entitytemplate].pc_entitytype",                         // actor gets knocked out by piano case, is pacified.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_poison.entitytemplate].pc_entitytemplate",                    // actor is killed by fast-acting poison, dies instantly.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanim_dart.entitytemplate].pc_entitytype",                              // actor is hit by dart (dart gun), is pacified. Dart is invisible.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimstand_bananaslip.entitytemplate].pc_entitytype",                   // actor slips on a (invisible) banana peel, is pacified.
 
         // CHUNK8 legacy -> season 1 & 2
-        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimstand_high_joint.entitytemplate].pc_entitytemplate",
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimstand_high_joint.entitytemplate].pc_entitytemplate", // idk, actor is pacified.
 
         // CHUNK21 -> season 1
         "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimatrium.entitytemplate].pc_entitytemplate",
