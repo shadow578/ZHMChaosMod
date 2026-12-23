@@ -23,7 +23,7 @@ class ZNearbyActorsBananaSlipEffect : public ZActorUtilsEffectBase
 
     std::string GetDisplayName(const bool p_bVoting) const override
     {
-        return "";
+        return "Clumsy Actors";
     }
 
   private:
