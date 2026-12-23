@@ -1,5 +1,7 @@
 #pragma once
+#include <Glacier/ZEntity.h>
 
+#include <functional>
 #include <string>
 
 namespace Utils
@@ -57,3 +59,26 @@ namespace Utils
      */
     bool IsReasonablePointer(const void* p_pPtr);
 }; // namespace Utils
+
+// std::hash and std::equal_to specializations for TEntityRef<T>, as the SDK lacks them.
+// this allows using TEntityRef<T> as a key in unordered containers like std::unordered_set.
+template <typename T>
+struct std::hash<TEntityRef<T>>
+{
+    size_t operator()(const TEntityRef<T>& p_rEnt) const noexcept
+    {
+        return std::hash<ZEntityRef>{}(p_rEnt.m_entityRef);
+    }
+};
+
+template <typename T>
+struct std::equal_to<TEntityRef<T>>
+{
+    bool operator()(
+        const TEntityRef<T>& p_rEntA,
+        const TEntityRef<T>& p_rEntB
+    ) const noexcept
+    {
+        return p_rEntA.m_entityRef == p_rEntB.m_entityRef;
+    }
+};

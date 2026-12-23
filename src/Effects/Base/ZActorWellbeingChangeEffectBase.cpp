@@ -2,6 +2,8 @@
 
 #include "Helpers/ActorUtils.h"
 
+using Utils::EActorStateFlags;
+
 void ZActorWellbeingChangeEffectBase::Start()
 {
     // note: next frame update will populate the initial states
@@ -22,7 +24,7 @@ void ZActorWellbeingChangeEffectBase::OnSlowUpdate(const float32 p_fDeltaTime, c
         return;
     }
 
-    for (auto& s_rActor : Utils::GetActors(true, true))
+    for (auto& s_rActor : Utils::GetActors(EActorStateFlags::Enabled))
     {
         const auto s_CurrentState = GetActorState(s_rActor);
 
@@ -47,19 +49,10 @@ void ZActorWellbeingChangeEffectBase::OnSlowUpdate(const float32 p_fDeltaTime, c
 
 ZActorWellbeingChangeEffectBase::SActorState ZActorWellbeingChangeEffectBase::GetActorState(TEntityRef<ZActor> p_rActor)
 {
-    // ZActor's methods for detecting the state of actors are quite unintuitive:
-    // - when Pacified: IsDead() = true, IsAlive = false, IsPacified() = true, m_bAlive = false
-    // - when Killed:   IsDead() = true, IsAlive = false, IsPacified() = false, m_bAlive = false
-    //
-    // i gues for IOI, a pacified actor is considered "dead" in the sense that they cannot do anything...
-    // for our purposes, we'd want a clear distinction between dead and pacified actors.
-    // thus, this method does some additional checks to determine the actual state of the actor, which is then used for comparison in the effect logic.
-
-    const auto s_bIsPacified = p_rActor.m_pInterfaceRef->IsPacified();
-    const auto s_bIsDead = p_rActor.m_pInterfaceRef->IsDead();
+    const auto s_State = Utils::GetActorState(p_rActor);
 
     return {
-        .m_bDead = s_bIsDead && !s_bIsPacified, // only consider dead when not pacified
-        .m_bPacified = s_bIsPacified
+        .m_bDead = HasFlag(s_State, EActorStateFlags::Dead),
+        .m_bPacified = HasFlag(s_State, EActorStateFlags::Pacified),
     };
 }

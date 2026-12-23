@@ -5,38 +5,81 @@
 #include <Glacier/ZActor.h>
 #include <Glacier/ZMath.h>
 
+#include <Helpers/BitmaskEnum.h>
+
 class ZSpatialEntity;
 
 namespace Utils
 {
+    enum class EActorStateFlags : uint8_t
+    {
+        /**
+         * Nothing.
+         */
+        None = 0,
+
+        /**
+         * Actor is enabled in the scene.
+         */
+        Enabled = 1 << 0,
+
+        /**
+         * Actor is considered alive (walking and stuff).
+         */
+        Alive = 1 << 1,
+
+        /**
+         * Actor is actually pacified, and not dead. Can revive still.
+         */
+        Pacified = 1 << 2,
+
+        /**
+         * Actor is fully dead.
+         */
+        Dead = 1 << 3,
+
+        /**
+         * Actor is armed (has a main weapon equipped).
+         */
+        Armed = 1 << 4,
+    };
+}; // namespace Utils
+
+MAKE_BITMASK_ENUM(Utils::EActorStateFlags);
+
+namespace Utils
+{
     /**
-     * Get all active actors in the scene.
-     * @param p_bIncludeDead Include dead actors?
-     * @param p_bIncludePacified Include pacified actors?
+     * Get actors in the scene matching the specified state flags.
+     * @param p_eIncludeIf Flags that all returned actors must have.
+     * @param p_eExcludeIf Flags that returned actors must not have.
      */
-    std::vector<TEntityRef<ZActor>> GetActors(const bool p_bIncludeDead, const bool p_bIncludePacified);
+    std::vector<TEntityRef<ZActor>> GetActors(
+        const EActorStateFlags p_eIncludeIf = EActorStateFlags::Enabled,
+        const EActorStateFlags p_eExcludeIf = EActorStateFlags::None
+    );
 
     /**
-     * Get a random active actor in the current scene.
-     * @param p_bRequireAlive Does the actor need to be not dead and not pacified?
+     * Get a random actor in the current scene matching the specified state flags.
+     * @param p_eIncludeIf Flags that the actor must have.
      */
-    TEntityRef<ZActor> GetRandomActor(const bool p_bRequireAlive);
+    TEntityRef<ZActor> GetRandomActor(const EActorStateFlags p_eIncludeIf = EActorStateFlags::Enabled);
 
     /**
-     * Get nearby actors given a center point.
+     * Get nearby actors given a center point that match the specified state flags.
      * List is sorted by ascending distance to center point.
      * @param p_vPosition Center position.
      * @param p_nMaxCount Maximum number of actors.
      * @param p_fRadius Maximum distance a actor may be to be included.
-     * @param p_bIncludeDead Include dead actors?
-     * @param p_bIncludePacified Include pacified actors?
+     * @param p_eIncludeIf Flags that all returned actors must have.
+     * @param p_eExcludeIf Flags that returned actors must not have.
      */
     std::vector<std::pair<TEntityRef<ZActor>, float32>> GetNearbyActors(
         const float4& p_vPosition,
         const int p_nMaxCount = INT_MAX,
         const float32 p_fRadius = FLT_MAX,
-        const bool p_bIncludeDead = false,
-        const bool p_bIncludePacified = false
+        const EActorStateFlags p_eIncludeIf = EActorStateFlags::Enabled,
+        const EActorStateFlags p_eExcludeIf = EActorStateFlags::Dead | EActorStateFlags::Pacified
     );
 
     /**
@@ -90,4 +133,10 @@ namespace Utils
      * @param p_nOutfitVariationIndex Index of the outfit variation to use.
      */
     bool SetActorOutfit(TEntityRef<ZActor> p_rActor, const std::string& p_sCommonName, const uint8_t p_nCharsetIndex = 0, const uint8_t p_nOutfitVariationIndex = 0);
+
+    /**
+     * Helper to get the actual healt stauts of an actor, as ZActor::IsDead() and ZActor::IsPacified() are quite unintuitive.
+     * @param p_rActor Actor to get health status for.
+     */
+    EActorStateFlags GetActorState(const TEntityRef<ZActor> p_rActor);
 }; // namespace Utils

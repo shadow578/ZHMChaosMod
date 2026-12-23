@@ -17,8 +17,10 @@ namespace Utils
 
     /**
      * Get the player's current transform.
+     * @param p_mTransform Output parameter to receive the player's transform.
+     * @param p_rPlayer Optional player entity to get transform for. If not provided, the player will be retrieved automatically.
      */
-    bool GetPlayerTransform(SMatrix& p_mTransform);
+    bool GetPlayerTransform(SMatrix& p_mTransform, const TEntityRef<ZHitman5> p_rPlayer = {});
 
     /**
      * Teleport the player.

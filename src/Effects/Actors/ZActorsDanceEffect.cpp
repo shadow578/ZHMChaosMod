@@ -6,6 +6,8 @@
 #include "Helpers/ActorUtils.h"
 #include "Helpers/Math.h"
 
+using Utils::EActorStateFlags;
+
 #define TAG "[ZActorsDanceEffect] "
 
 void ZActorsDanceEffect::Start()
@@ -24,7 +26,10 @@ void ZActorsDanceEffect::Stop()
 
 void ZActorsDanceEffect::SetAllActorsDancing(const bool p_bDancing)
 {
-    for (const auto& s_rActor : Utils::GetActors(false, false))
+    for (const auto& s_rActor : Utils::GetActors(
+             EActorStateFlags::Enabled,
+             EActorStateFlags::Dead | EActorStateFlags::Pacified
+         ))
     {
         const auto s_rActorSpatial = TEntityRef<ZSpatialEntity>(s_rActor.m_entityRef);
         if (!s_rActorSpatial)

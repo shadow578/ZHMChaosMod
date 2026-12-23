@@ -1,13 +1,510 @@
-#include "ZSpeakEntityEffectBase.h"
+#ifdef _DEBUG
+#include "ZActorUtilsDbgEffect.h"
 
 #include <imgui.h>
 
+#include <Glacier/ZHitman5.h>
 #include <Glacier/ZSpatialEntity.h>
 
+#include "Registry.h"
 #include "Helpers/ActorUtils.h"
 #include "Helpers/PlayerUtils.h"
+#include "Helpers/ImGuiExtras.h"
+#include "Helpers/ZResourceProvider.h"
 
-#pragma region Debug Combo Maps
+#include <array>
+#include <string_view>
+
+using Utils::EActorStateFlags;
+
+#define TAG "[ZActorUtilsDbgEffect] "
+
+void ZActorUtilsDbgEffect::LoadResources()
+{
+    LoadResourcesForActorPickerEffectDrama();
+}
+
+void ZActorUtilsDbgEffect::OnClearScene()
+{
+    ClearSceneForActorPickerEffectDrama();
+}
+
+void ZActorUtilsDbgEffect::OnDrawDebugUI()
+{
+    if (ImGui::Button("Select Nearest Actor"))
+    {
+        SMatrix s_mPlayerTransform;
+        if (Utils::GetPlayerTransform(s_mPlayerTransform))
+        {
+            const auto s_vPlayerPosition = s_mPlayerTransform.Pos;
+            if (const auto s_aNearby = Utils::GetNearbyActors(s_vPlayerPosition, 1); !s_aNearby.empty())
+            {
+                m_rTargetActor = s_aNearby.front().first;
+            }
+        }
+    }
+
+    ImGui::TextUnformatted(fmt::format("Selected Actor: {}", m_rTargetActor ? m_rTargetActor.m_pInterfaceRef->GetActorName() : "<none>").c_str());
+    if (!m_rTargetActor)
+    {
+        return;
+    }
+
+    DrawUIForSDKActorUtils();
+    DrawUIForActorAIPerceptibilityDisabled();
+    DrawUIForActorPickerEffectDrama();
+    DrawUIForActorProxy();
+    DrawUIForAIGoal();
+    DrawUIForAIModifier();
+    DrawUIForRagdollAttacher();
+    DrawUIForSpeakEntity();
+}
+
+#pragma region ActorUtils
+void ZActorUtilsDbgEffect::DrawUIForSDKActorUtils()
+{
+    ImGui::PushID("##actor_utils");
+
+    if (ImGui::CollapsingHeader("ActorUtils"))
+    {
+
+        ImGui::SeparatorText("EActorStateFlags");
+        ImGui::BeginDisabled();
+
+        const auto s_eState = Utils::GetActorState(m_rTargetActor);
+
+#define AU_STATE_UI(FLAG)                                           \
+    {                                                               \
+        auto s_bFlag = HasFlag(s_eState, EActorStateFlags::##FLAG); \
+        ImGui::Checkbox("EActorStateFlags::" #FLAG, &s_bFlag);      \
+    }
+
+        AU_STATE_UI(Enabled);
+        AU_STATE_UI(Alive);
+        AU_STATE_UI(Pacified);
+        AU_STATE_UI(Dead);
+        AU_STATE_UI(Armed);
+
+#undef AU_STATE_UI
+
+        ImGui::EndDisabled();
+    }
+
+    ImGui::PopID();
+}
+#pragma endregion
+
+#pragma region ActorPickerEffectDrama
+constexpr auto g_asEffectDramaResourcePaths = std::to_array<std::string_view>( //
+    {
+        // CHUNK0 super -> all
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/animstand_poison_sick.entitytemplate].pc_entitytype",                        // actor gets sick, seeks bathroom (like poisoned by rat poison).
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_burn.entitytemplate].pc_entitytemplate",                      // actor burns (~10s) and dies (like colorado Wicker Man easter egg). death is considered accident.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_electric_gecko_artexhibit.entitytemplate].pc_entitytemplate", // actor is electrocuted (~8s) and dies.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_electric.entitytemplate].pc_entitytemplate",                  // variation of above, looks almost identical.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_piano.entitytemplate].pc_entitytype",                         // actor gets knocked out by piano case, is pacified.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimstand_poison.entitytemplate].pc_entitytemplate",                    // actor is killed by fast-acting poison, dies instantly.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanim_dart.entitytemplate].pc_entitytype",                              // actor is hit by dart (dart gun), is pacified. Dart is invisible.
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimstand_bananaslip.entitytemplate].pc_entitytype",                   // actor slips on a (invisible) banana peel, is pacified.
+
+        // CHUNK8 legacy -> season 1 & 2
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimstand_high_joint.entitytemplate].pc_entitytemplate", // idk, actor is pacified.
+
+        // CHUNK21 -> season 1
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/pacifyanimatrium.entitytemplate].pc_entitytemplate", // actor starts coughing, then is pacified.
+
+        // CHUNK22 hokkaido
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimsauna.entitytemplate].pc_entitytemplate",         // actor dies of heat (sauna kill in hokkaido).
+        "[assembly:/_pro/design/gamecore/deatheffects.template?/deathanimsit_sick_unnoticed.entitytemplate].pc_entitytype" // actor dies of poison while sitting, remains seated after death.
+    }
+);
+
+void ZActorUtilsDbgEffect::LoadResourcesForActorPickerEffectDrama()
+{
+    m_apEffectDramaResources.clear();
+
+    for (const auto& s_sResourcePath : g_asEffectDramaResourcePaths)
+    {
+        m_apEffectDramaResources.push_back(ZResourceProvider::Create(std::string(s_sResourcePath)));
+    }
+}
+
+void ZActorUtilsDbgEffect::ClearSceneForActorPickerEffectDrama()
+{
+    m_apEffectDramaResources.clear();
+}
+
+void ZActorUtilsDbgEffect::DrawUIForActorPickerEffectDrama()
+{
+    ImGui::PushID("##actor_aui_picker_effect_drama");
+    if (ImGui::CollapsingHeader("ActorPickerEffectDrama"))
+    {
+        auto s_Binding = GetActorPickerEffectDramaBinding(m_rTargetActor);
+        if (!s_Binding)
+        {
+            ImGui::TextUnformatted("ActorPickerEffectDrama binding not available for target.");
+            ImGui::PopID();
+            return;
+        }
+
+        auto s_nPriority = s_Binding.m_nPriority.value_or(0);
+        if (ImGui::InputInt("m_nPriority", &s_nPriority))
+        {
+            s_Binding.m_nPriority = s_nPriority;
+        }
+
+        for (const auto& s_pResource : m_apEffectDramaResources)
+        {
+            const auto s_bAvailable = s_pResource->IsAvailable();
+            if (!s_bAvailable)
+            {
+                ImGui::BeginDisabled();
+            }
+
+            if (ImGui::Button(fmt::format("Start {}", s_pResource->GetResourcePath()).c_str()))
+            {
+                s_Binding.m_pDramaTemplate = s_pResource->GetResourceID();
+                s_Binding.Start(m_rTargetActor);
+            }
+
+            if (!s_bAvailable)
+            {
+                ImGui::EndDisabled();
+            }
+        }
+    }
+
+    ImGui::PopID();
+}
+#pragma endregion
+
+#pragma region ActorAIPerceptibilityDisabled
+void ZActorUtilsDbgEffect::DrawUIForActorAIPerceptibilityDisabled()
+{
+    ImGui::PushID("##actor_aui_perceptibility_disabled");
+
+    if (ImGui::CollapsingHeader("ActorAIPerceptibilityDisabled"))
+    {
+        auto s_ActorAIPerceptibilityDisabledBinding = GetActorAIPerceptibilityDisabledBinding(m_rTargetActor);
+
+        auto s_bDisablePerceptibility = s_ActorAIPerceptibilityDisabledBinding.m_bDisablePerceptibility.value_or(false);
+        if (ImGui::Checkbox("s_bDisablePerceptibility", &s_bDisablePerceptibility))
+        {
+            s_ActorAIPerceptibilityDisabledBinding.m_bDisablePerceptibility = s_bDisablePerceptibility;
+        }
+    }
+
+    ImGui::PopID();
+}
+#pragma endregion
+
+#pragma region ActorProxy
+// list of all EDamageEvent values and their string names
+static const std::map<EDamageEvent, std::string> g_mDamageEvents = {
+    {EDamageEvent::eDE_UNDEFINED, "eDE_UNDEFINED"},
+    {EDamageEvent::eDE_InCloset, "eDE_InCloset"},
+    {EDamageEvent::eDE_Subdue, "eDE_Subdue"},
+    {EDamageEvent::eDE_CloseCombat, "eDE_CloseCombat"},
+    {EDamageEvent::eDE_PushOver, "eDE_PushOver"},
+    {EDamageEvent::eDE_KickDownStairs, "eDE_KickDownStairs"},
+    {EDamageEvent::eDE_DeadlyThrow, "eDE_DeadlyThrow"},
+    {EDamageEvent::eDE_Shoot, "eDE_Shoot"},
+    {EDamageEvent::eDE_Sedated, "eDE_Sedated"},
+    {EDamageEvent::eDE_InstantTakeDown, "eDE_InstantTakeDown"},
+    {EDamageEvent::eDE_CoupDeGrace, "eDE_CoupDeGrace"},
+    {EDamageEvent::eDE_ContextKill, "eDE_ContextKill"},
+    {EDamageEvent::eDE_Garotte, "eDE_Garotte"},
+    {EDamageEvent::eDE_Poison, "eDE_Poison"},
+    {EDamageEvent::eDE_Electric, "eDE_Electric"},
+    {EDamageEvent::eDE_SuspendedObject, "eDE_SuspendedObject"},
+    {EDamageEvent::eDE_Burn, "eDE_Burn"},
+    {EDamageEvent::eDE_Drop, "eDE_Drop"},
+    {EDamageEvent::eDE_Drown, "eDE_Drown"},
+};
+
+// list of all EDeathBehavior values and their string names
+static const std::map<EDeathBehavior, std::string> g_mDeathBehaviours = {
+    {EDeathBehavior::eDB_IMPACT_ANIM, "eDB_IMPACT_ANIM"},
+    {EDeathBehavior::eDB_NO_IMPACT_ANIM, "eDB_NO_IMPACT_ANIM"},
+    {EDeathBehavior::eDB_NO_VELOCITY, "eDB_NO_VELOCITY"},
+    {EDeathBehavior::eDB_NO_RAGDOLL, "eDB_NO_RAGDOLL"}
+};
+
+void ZActorUtilsDbgEffect::DrawUIForActorProxy()
+{
+    ImGui::PushID("##actor_proxy");
+
+    if (ImGui::CollapsingHeader("ActorProxy"))
+    {
+        auto s_ActorProxyBinding = GetActorProxyBinding(m_rTargetActor);
+
+        const auto s_eDamageEvent = s_ActorProxyBinding.m_eDamageEvent.value_or(EDamageEvent::eDE_UNDEFINED);
+        if (ImGui::BeginCombo("m_eDamageEvent", g_mDamageEvents.at(s_eDamageEvent).c_str()))
+        {
+            for (auto [s_eDef, s_sName] : g_mDamageEvents)
+            {
+                if (ImGui::Selectable(
+                        s_sName.c_str(),
+                        s_eDef == s_eDamageEvent
+                    ))
+                {
+                    s_ActorProxyBinding.m_eDamageEvent = s_eDef;
+                }
+            }
+
+            ImGui::EndCombo();
+        }
+
+        const auto s_eDeathBehaviour = s_ActorProxyBinding.m_eDeathBehavior.value_or(EDeathBehavior::eDB_IMPACT_ANIM);
+        if (ImGui::BeginCombo("m_eDeathBehavior", g_mDeathBehaviours.at(s_eDeathBehaviour).c_str()))
+        {
+            for (auto [s_eDef, s_sName] : g_mDeathBehaviours)
+            {
+                if (ImGui::Selectable(
+                        s_sName.c_str(),
+                        s_eDef == s_eDeathBehaviour
+                    ))
+                {
+                    s_ActorProxyBinding.m_eDeathBehavior = s_eDef;
+                }
+            }
+
+            ImGui::EndCombo();
+        }
+
+        auto s_bMarkBodyBagAsKnown = s_ActorProxyBinding.m_bMarkBodyBagAsKnown.value_or(false);
+        if (ImGui::Checkbox("s_bMarkBodyBagAsKnown", &s_bMarkBodyBagAsKnown))
+        {
+            s_ActorProxyBinding.m_bMarkBodyBagAsKnown = s_bMarkBodyBagAsKnown;
+        }
+
+#define ACTOR_PROXY_ACTION_UI(PIN) \
+    if (ImGui::Button(#PIN))       \
+    {                              \
+        s_ActorProxyBinding.PIN(); \
+    }
+
+        ACTOR_PROXY_ACTION_UI(Enable);
+        ACTOR_PROXY_ACTION_UI(Disable);
+        ACTOR_PROXY_ACTION_UI(KillActor);
+        ACTOR_PROXY_ACTION_UI(PacifyActor);
+        ACTOR_PROXY_ACTION_UI(KillUnnoticed);
+        ACTOR_PROXY_ACTION_UI(KillByAccident);
+        ACTOR_PROXY_ACTION_UI(KillNotHitman);
+        ACTOR_PROXY_ACTION_UI(PacifyByAccident);
+        ACTOR_PROXY_ACTION_UI(ReviveActor);
+        ACTOR_PROXY_ACTION_UI(DyingStart);
+        ACTOR_PROXY_ACTION_UI(AccidentStart);
+        ACTOR_PROXY_ACTION_UI(AccidentEnd);
+        ACTOR_PROXY_ACTION_UI(ContextKillStart);
+        ACTOR_PROXY_ACTION_UI(ContextKillEnd);
+        ACTOR_PROXY_ACTION_UI(AccidentEndPacify);
+        ACTOR_PROXY_ACTION_UI(StopSpeak);
+        ACTOR_PROXY_ACTION_UI(RuinDisguise);
+        ACTOR_PROXY_ACTION_UI(MakeBodyKnown);
+        ACTOR_PROXY_ACTION_UI(BagAndTag);
+
+#undef ACTOR_PROXY_ACTION_UI
+
+        if (ImGui::Button("Pacify All"))
+        {
+            for (const auto& s_rActor : Utils::GetActors(
+                     EActorStateFlags::Enabled,
+                     EActorStateFlags::Dead | EActorStateFlags::Pacified
+                 ))
+            {
+                if (auto s_ActorProxyBinding = GetActorProxyBinding(s_rActor))
+                {
+                    s_ActorProxyBinding.PacifyActor();
+                }
+            }
+        }
+    }
+
+    ImGui::PopID();
+}
+#pragma endregion
+
+#pragma region AIGoal
+// list of all EAIGoal values and their string names
+static const std::map<EAIGoal, std::string> g_mAiGoals = {
+    {EAIGoal::AIG_Kill, "AIG_Kill"},
+    {EAIGoal::AIG_Arrest, "AIG_Arrest"},
+    {EAIGoal::AIG_FightSniper, "AIG_FightSniper"},
+    {EAIGoal::AIG_HelpCivilian, "AIG_HelpCivilian"},
+    {EAIGoal::AIG_HelpCivilianWeapon, "AIG_HelpCivilianWeapon"},
+    {EAIGoal::AIG_Investigate, "AIG_Investigate"},
+    {EAIGoal::AIG_InvestigateDisguise, "AIG_InvestigateDisguise"},
+    {EAIGoal::AIG_StandOffInvestigateDisguise, "AIG_StandOffInvestigateDisguise"},
+    {EAIGoal::AIG_InvestigateDeadBody, "AIG_InvestigateDeadBody"},
+    {EAIGoal::AIG_HandleTrespasser, "AIG_HandleTrespasser"},
+    {EAIGoal::AIG_InvestigateCautious, "AIG_InvestigateCautious"},
+    {EAIGoal::AIG_HandleDistraction, "AIG_HandleDistraction"},
+    {EAIGoal::AIG_AssistDistraction, "AIG_AssistDistraction"},
+    {EAIGoal::AIG_GuardAssistDistraction, "AIG_GuardAssistDistraction"},
+    {EAIGoal::AIG_HandleSuitcase, "AIG_HandleSuitcase"},
+    {EAIGoal::AIG_InvestigateWeapon, "AIG_InvestigateWeapon"},
+    {EAIGoal::AIG_DetectedInPrivate, "AIG_DetectedInPrivate"},
+    {EAIGoal::AIG_RecoverUnconscious, "AIG_RecoverUnconscious"},
+    {EAIGoal::AIG_RecoverUnconsciousAlerted, "AIG_RecoverUnconsciousAlerted"},
+    {EAIGoal::AIG_DeliverWeapon, "AIG_DeliverWeapon"},
+    {EAIGoal::AIG_AvoidExplosion, "AIG_AvoidExplosion"},
+    {EAIGoal::AIG_Hunt, "AIG_Hunt"},
+    {EAIGoal::AIG_Frisk, "AIG_Frisk"},
+    {EAIGoal::AIG_GuardBody, "AIG_GuardBody"},
+    {EAIGoal::AIG_DragBody, "AIG_DragBody"},
+    {EAIGoal::AIG_LookAtAccident, "AIG_LookAtAccident"},
+    {EAIGoal::AIG_Sentry, "AIG_Sentry"},
+    {EAIGoal::AIG_HelpGeneric, "AIG_HelpGeneric"},
+    {EAIGoal::AIG_Evacuate, "AIG_Evacuate"},
+    {EAIGoal::AIG_Entourage, "AIG_Entourage"},
+    {EAIGoal::AIG_AvoidDangerousArea, "AIG_AvoidDangerousArea"},
+    {EAIGoal::AIG_Spectator, "AIG_Spectator"},
+    {EAIGoal::AIG_Infected, "AIG_Infected"},
+    {EAIGoal::AIG_SC_Combat, "AIG_SC_Combat"},
+    {EAIGoal::AIG_SC_Alerted, "AIG_SC_Alerted"},
+    {EAIGoal::AIG_None, "AIG_None"}
+};
+
+void ZActorUtilsDbgEffect::DrawUIForAIGoal()
+{
+    ImGui::PushID("##ai_goal");
+
+    if (ImGui::CollapsingHeader("AIGoal"))
+    {
+        auto s_AIGoalBinding = GetAIGoalBinding(m_rTargetActor);
+
+        const auto s_eGoal = s_AIGoalBinding.m_goal.value_or(EAIGoal::AIG_Kill);
+        if (ImGui::BeginCombo("m_goal", g_mAiGoals.at(s_eGoal).c_str()))
+        {
+            for (auto [s_eDef, s_sName] : g_mAiGoals)
+            {
+                if (ImGui::Selectable(
+                        s_sName.c_str(),
+                        s_eDef == s_eGoal
+                    ))
+                {
+                    s_AIGoalBinding.m_goal = s_eDef;
+                }
+            }
+
+            ImGui::EndCombo();
+        }
+
+        if (ImGui::Button("Renew"))
+        {
+            s_AIGoalBinding.Renew();
+        }
+
+        if (ImGui::Button("Expire"))
+        {
+            s_AIGoalBinding.Expire();
+        }
+
+        if (ImGui::Button("Set target to player"))
+        {
+            const auto s_rPlayer = Utils::GetLocalPlayer();
+            s_AIGoalBinding.m_rTarget = s_rPlayer.m_entityRef;
+        }
+    }
+
+    ImGui::PopID();
+}
+#pragma endregion
+
+#pragma region AIModifier
+void ZActorUtilsDbgEffect::DrawUIForAIModifier()
+{
+    ImGui::PushID("##ai_modifier");
+
+    if (ImGui::CollapsingHeader("AIModifier"))
+    {
+        auto s_AiModifierBinding = GetAIModifierBinding(m_rTargetActor);
+
+#define AI_MODIFIER_UI(NAME)                                       \
+    {                                                              \
+        auto s_bActive = s_AiModifierBinding.NAME.value_or(false); \
+        if (ImGui::Checkbox(#NAME, &s_bActive))                    \
+        {                                                          \
+            s_AiModifierBinding.NAME = s_bActive;                  \
+        }                                                          \
+    }
+
+        AI_MODIFIER_UI(m_bIgnoreLowNoise);
+        AI_MODIFIER_UI(m_bIgnoreSillyHitman);
+        AI_MODIFIER_UI(m_bIgnoreAnnoyingHitman);
+        AI_MODIFIER_UI(m_bIgnoreDistractions);
+        AI_MODIFIER_UI(m_bIgnoreAccidents);
+        AI_MODIFIER_UI(m_bIgnoreDeadBodies);
+        AI_MODIFIER_UI(m_bDisableDeadBodySensor);
+        AI_MODIFIER_UI(m_bIgnoreWeapons);
+        AI_MODIFIER_UI(m_bIgnoreTrespassing);
+        AI_MODIFIER_UI(m_bIgnoreLockdown);
+        AI_MODIFIER_UI(m_bDisableHelpCivilian);
+        AI_MODIFIER_UI(m_bNeverSpectate);
+        AI_MODIFIER_UI(m_bDeafAndBlind);
+        AI_MODIFIER_UI(m_bWantsPrivacy);
+        AI_MODIFIER_UI(m_bOneHitpoint);
+        AI_MODIFIER_UI(m_bBlockDeadlyThrow);
+        AI_MODIFIER_UI(m_bBlockMelee);
+        AI_MODIFIER_UI(m_bBlockDeath);
+        AI_MODIFIER_UI(m_bSuppressSocialGreeting);
+
+#undef AI_MODIFIER_UI
+
+        if (ImGui::Button("Set"))
+        {
+            s_AiModifierBinding.Set();
+        }
+
+        if (ImGui::Button("Clear"))
+        {
+            s_AiModifierBinding.Clear();
+        }
+    }
+
+    ImGui::PopID();
+}
+#pragma endregion
+
+#pragma region RagdollAttacher
+void ZActorUtilsDbgEffect::DrawUIForRagdollAttacher()
+{
+    ImGui::PushID("##ragdoll_attacher");
+
+    if (ImGui::CollapsingHeader("RagdollAttacher"))
+    {
+        auto s_RagdollAttacherBinding = GetRagdollAttacherBinding(m_rTargetActor);
+
+        if (ImGui::Button("Move Linked to Player"))
+        {
+            SMatrix s_mPlayerTransform;
+            if (Utils::GetPlayerTransform(s_mPlayerTransform))
+            {
+                if (auto s_rSpatial = s_RagdollAttacherBinding.QuerySpatial())
+                {
+                    s_mPlayerTransform.Pos += s_mPlayerTransform.Up * 2.f;
+                    s_rSpatial.m_pInterfaceRef->SetObjectToWorldMatrixFromEditor(s_mPlayerTransform);
+                }
+            }
+        }
+
+        if (ImGui::Button("Attach"))
+        {
+            s_RagdollAttacherBinding.Attach();
+        }
+
+        if (ImGui::Button("Detach"))
+        {
+            s_RagdollAttacherBinding.Detach();
+        }
+    }
+
+    ImGui::PopID();
+}
+#pragma endregion
+
+#pragma region SpeakEntity
 // list of all EActorSoundDefs values and their string names
 static const std::map<EActorSoundDefs, std::string> g_mSoundDefs = {
     {EActorSoundDefs::_NoSound, "_NoSound"},
@@ -446,113 +943,77 @@ static const std::map<EGestureCategory, std::string> g_mGestureCategories = {
     {EGestureCategory::EGC_TrespassWarn3, "EGC_TrespassWarn3"},
     {EGestureCategory::EGC_StopWarn, "EGC_StopWarn"}
 };
+
+void ZActorUtilsDbgEffect::DrawUIForSpeakEntity()
+{
+    ImGui::PushID("##speak_entity");
+
+    if (ImGui::CollapsingHeader("SpeakEntity"))
+    {
+        auto s_SpeakBinding = GetSpeakEntityBinding(m_rTargetActor);
+
+        const auto s_eSoundDef = s_SpeakBinding.m_eSoundDef.value_or(EActorSoundDefs::_NoSound);
+        if (ImGui::BeginCombo("SoundDef", g_mSoundDefs.at(s_eSoundDef).c_str()))
+        {
+            for (auto [s_eDef, s_sName] : g_mSoundDefs)
+            {
+                if (ImGui::Selectable(
+                        s_sName.c_str(),
+                        s_eDef == s_eSoundDef
+                    ))
+                {
+                    s_SpeakBinding.m_eSoundDef = s_eDef;
+                    s_SpeakBinding.Start();
+                }
+            }
+
+            ImGui::EndCombo();
+        }
+
+        const auto s_eGestureCategory = s_SpeakBinding.m_eGesture.value_or(EGestureCategory::EGC_None);
+        if (ImGui::BeginCombo("Gesture Category", g_mGestureCategories.at(s_eGestureCategory).c_str()))
+        {
+            for (auto [s_eCat, s_sName] : g_mGestureCategories)
+            {
+                if (ImGui::Selectable(
+                        s_sName.c_str(),
+                        s_eCat == s_eGestureCategory
+                    ))
+                {
+                    s_SpeakBinding.m_eGesture = s_eCat;
+                    s_SpeakBinding.Start();
+                }
+            }
+
+            ImGui::EndCombo();
+        }
+
+        auto s_bAllowInterrupt = s_SpeakBinding.m_bAllowInterrupt.value_or(false);
+        if (ImGui::Checkbox("Allow Interrupt", &s_bAllowInterrupt))
+        {
+            s_SpeakBinding.m_bAllowInterrupt = s_bAllowInterrupt;
+        }
+
+        if (ImGui::Button("Start"))
+        {
+            s_SpeakBinding.Start();
+        }
+
+        if (ImGui::Button("Stop"))
+        {
+            s_SpeakBinding.Stop();
+        }
+
+        ImGui::BeginDisabled();
+        auto s_bIsSpeaking = s_SpeakBinding.IsSpeaking();
+        ImGui::Checkbox("Is Speaking", &s_bIsSpeaking);
+        ImGui::EndDisabled();
+    }
+
+    ImGui::PopID();
+}
 #pragma endregion
 
-void ZSpeakEntityEffectBase::LoadResources()
-{
-    m_pSpeakEntitySpawner = ZTemplateEntitySpawner::Create<"[modules:/zspeakentity_sounddef.class].pc_entitytype">();
-}
+REGISTER_CHAOS_EFFECT(ZActorUtilsDbgEffect);
 
-void ZSpeakEntityEffectBase::OnClearScene()
-{
-    m_pSpeakEntitySpawner = nullptr;
-}
-
-bool ZSpeakEntityEffectBase::Available() const
-{
-    return IChaosEffect::Available() && m_pSpeakEntitySpawner && m_pSpeakEntitySpawner->IsAvailable();
-}
-
-void ZSpeakEntityEffectBase::OnDrawDebugUI()
-{
-    ImGui::TextUnformatted(fmt::format("Prop: {}", m_pSpeakEntitySpawner->ToString()).c_str());
-
-    ImGui::BeginDisabled(!Available());
-
-    if (ImGui::BeginCombo("DBG SoundDef", g_mSoundDefs.at(m_eDebugSoundDef).c_str()))
-    {
-        for (auto [s_eDef, s_sName] : g_mSoundDefs)
-        {
-            if (ImGui::Selectable(
-                    s_sName.c_str(),
-                    s_eDef == m_eDebugSoundDef
-                ))
-            {
-                m_eDebugSoundDef = s_eDef;
-                DebugSpeakAtNearestActor();
-            }
-        }
-
-        ImGui::EndCombo();
-    }
-
-    if (ImGui::BeginCombo("DBG Gesture Category", g_mGestureCategories.at(m_eDebugGestureCategory).c_str()))
-    {
-        for (auto [s_eCat, s_sName] : g_mGestureCategories)
-        {
-            if (ImGui::Selectable(
-                    s_sName.c_str(),
-                    s_eCat == m_eDebugGestureCategory
-                ))
-            {
-                m_eDebugGestureCategory = s_eCat;
-                DebugSpeakAtNearestActor();
-            }
-        }
-
-        ImGui::EndCombo();
-    }
-
-    ImGui::Checkbox("DBG Allow Interrupt", &m_bDebugAllowInterrupt);
-
-    if (ImGui::Button("Speak at Nearest Actor"))
-    {
-        DebugSpeakAtNearestActor();
-    }
-
-    ImGui::EndDisabled();
-}
-
-void ZSpeakEntityEffectBase::DebugSpeakAtNearestActor()
-{
-    SMatrix s_mPlayerTransform;
-    if (!Utils::GetPlayerTransform(s_mPlayerTransform))
-    {
-        return;
-    }
-    const auto s_vPlayerPosition = s_mPlayerTransform.Pos;
-
-    if (const auto s_aNearby = Utils::GetNearbyActors(s_vPlayerPosition, 1); !s_aNearby.empty())
-    {
-        const auto s_rActor = s_aNearby.front().first;
-        Speak(s_rActor.m_entityRef, m_eDebugSoundDef, m_eDebugGestureCategory, m_bDebugAllowInterrupt);
-    }
-}
-
-SSpeakEntitySounddefBinding ZSpeakEntityEffectBase::Speak(
-    const ZEntityRef& p_rActor,
-    const EActorSoundDefs p_eSoundDef,
-    const EGestureCategory p_eGesture,
-    const bool p_bAllowInterrupt,
-    const bool p_bStartNow
-)
-{
-    auto s_SpeakEntity = Spawn();
-
-    s_SpeakEntity.m_rActor = p_rActor;
-    s_SpeakEntity.m_eSoundDef = p_eSoundDef;
-    s_SpeakEntity.m_eGesture = p_eGesture;
-    s_SpeakEntity.m_bAllowInterrupt = p_bAllowInterrupt;
-
-    if (p_bStartNow)
-    {
-        s_SpeakEntity.Start();
-    }
-
-    return s_SpeakEntity;
-}
-
-SSpeakEntitySounddefBinding ZSpeakEntityEffectBase::Spawn()
-{
-    return SSpeakEntitySounddefBinding(m_pSpeakEntitySpawner->Spawn());
-}
+#endif // _DEBUG

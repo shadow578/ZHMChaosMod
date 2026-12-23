@@ -8,6 +8,8 @@
 #include "Helpers/ActorUtils.h"
 #include "Helpers/EntityUtils.h"
 
+using Utils::EActorStateFlags;
+
 #define TAG "[ZActorsFireRandomlyEffect] "
 
 void ZActorsFireRandomlyEffect::Start()
@@ -22,7 +24,10 @@ void ZActorsFireRandomlyEffect::Stop()
 
 void ZActorsFireRandomlyEffect::SetAllActorsShootingContinuous(const bool p_bShooting)
 {
-    for (const auto& s_rActor : Utils::GetActors(false, false))
+    for (const auto& s_rActor : Utils::GetActors(
+             EActorStateFlags::Enabled,
+             EActorStateFlags::Dead | EActorStateFlags::Pacified
+         ))
     {
         if (!Utils::IsArmed(s_rActor))
         {

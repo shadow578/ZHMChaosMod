@@ -3,6 +3,8 @@
 #include "Registry.h"
 #include "Helpers/ActorUtils.h"
 
+using Utils::EActorStateFlags;
+
 void ZActorsFollowPlayerEffect::Start()
 {
     SetActorsFollowPlayer(true);
@@ -15,7 +17,10 @@ void ZActorsFollowPlayerEffect::Stop()
 
 void ZActorsFollowPlayerEffect::SetActorsFollowPlayer(const bool p_bFollow)
 {
-    for (const auto& s_rActor : Utils::GetActors(false, false))
+    for (const auto& s_rActor : Utils::GetActors(
+             EActorStateFlags::Enabled,
+             EActorStateFlags::Dead | EActorStateFlags::Pacified
+         ))
     {
         if (!s_rActor)
             continue;

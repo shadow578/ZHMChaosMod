@@ -15,9 +15,14 @@ TEntityRef<ZHitman5> Utils::GetLocalPlayer()
     return SDK()->GetLocalPlayer();
 }
 
-bool Utils::GetPlayerTransform(SMatrix& p_mTransform)
+bool Utils::GetPlayerTransform(SMatrix& p_mTransform, const TEntityRef<ZHitman5> p_rPlayer)
 {
-    const auto s_rPlayer = Utils::GetLocalPlayer();
+    auto s_rPlayer = p_rPlayer;
+    if (!s_rPlayer)
+    {
+        s_rPlayer = Utils::GetLocalPlayer();
+    }
+
     if (!s_rPlayer.m_entityRef)
     {
         return false;

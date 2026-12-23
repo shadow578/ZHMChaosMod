@@ -8,11 +8,13 @@
 #include "Helpers/ActorUtils.h"
 #include "Helpers/PlayerUtils.h"
 
+using Utils::EActorStateFlags;
+
 #define TAG "[ZExplodeRandomActorEffect] "
 
 void ZExplodeRandomActorEffect::Start()
 {
-    m_rLastTarget = Utils::GetRandomActor(true);
+    m_rLastTarget = Utils::GetRandomActor(EActorStateFlags::Enabled | EActorStateFlags::Alive);
     if (!m_rLastTarget)
     {
         Logger::Warn(TAG "No actor found to explode!");

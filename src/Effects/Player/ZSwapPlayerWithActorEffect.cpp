@@ -8,11 +8,13 @@
 #include "Helpers/ActorUtils.h"
 #include "Helpers/PlayerUtils.h"
 
+using Utils::EActorStateFlags;
+
 #define TAG "[ZSwapPlayerWithActorEffect] "
 
 void ZSwapPlayerWithActorEffect::Start()
 {
-    auto s_rActor = Utils::GetRandomActor(true);
+    auto s_rActor = Utils::GetRandomActor(EActorStateFlags::Enabled | EActorStateFlags::Alive);
     if (!s_rActor)
     {
         return;
