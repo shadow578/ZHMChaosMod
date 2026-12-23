@@ -41,7 +41,7 @@ class ZWickermanEffect : public ZActorUtilsEffectBase
 
   private:
     std::unique_ptr<ZResourceProvider> m_pDeathAnimBurnResource;
-    std::unordered_set<TEntityRef<ZActor>>  m_sAffectedActors;
+    std::unordered_set<TEntityRef<ZActor>> m_sAffectedActors;
     bool m_bActive = false;
     float m_fRadius = 15.f;
 };
