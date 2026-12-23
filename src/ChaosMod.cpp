@@ -317,9 +317,10 @@ DEFINE_PLUGIN_DETOUR(ChaosMod, void, OnSetLoadingStage, ZEntitySceneContext* th,
 
     if (!s_bIsBoot && !s_bIsMainMenu && stage == ESceneLoadingStage::eLoading_ScenePlaying)
     {
-        ForeachEffect(true, [](std::shared_ptr<IChaosEffect> p_pEffect) {
+        Logger::Debug(TAG "OnEnterScene for scene resource '{}'", s_sSceneResource);
+        ForeachEffect(true, [s_sSceneResource](std::shared_ptr<IChaosEffect> p_pEffect) {
             Logger::Debug(TAG "Forwarding OnEnterScene to '{}'", p_pEffect->GetName());
-            p_pEffect->OnEnterScene();
+            p_pEffect->OnEnterScene(s_sSceneResource);
         });
 
         // enable chaos when starting to play

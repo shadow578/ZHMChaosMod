@@ -4,7 +4,7 @@
 #include "Helpers/EntityUtils.h"
 #include "Entity/EntityIds.h"
 
-void ZFakeConnectionLostEffect::OnEnterScene()
+void ZFakeConnectionLostEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     auto s_rDialog = Utils::ZEntityFinder()
                          .EntityID(EntityId::CompanionMod::GameEssentials::UIModalDisconnectedFake)

@@ -18,7 +18,7 @@
 
 #define TAG "[ZShakyReticleEffect] "
 
-void ZShakyReticleEffect::OnEnterScene()
+void ZShakyReticleEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     m_rHUDReticle = Utils::ZEntityFinder()
                         .EntityID(EntityId::HM3::GameEssentials::HUDReticle)

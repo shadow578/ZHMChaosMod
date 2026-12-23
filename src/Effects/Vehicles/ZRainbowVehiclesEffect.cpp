@@ -4,7 +4,7 @@
 #include "Helpers/EntityUtils.h"
 #include "Helpers/Math.h"
 
-void ZRainbowVehiclesEffect::OnEnterScene()
+void ZRainbowVehiclesEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     const auto& s_aVehicleCores = Utils::ZEntityFinder()
                                       .BlueprintResource<"[assembly:/_pro/vehicles/templates/vehicle_logic.template?/vehicle_core.entitytemplate].pc_entityblueprint">()

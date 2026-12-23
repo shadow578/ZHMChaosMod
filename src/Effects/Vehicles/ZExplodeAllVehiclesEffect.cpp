@@ -3,9 +3,9 @@
 #include "Registry.h"
 #include "Helpers/EntityUtils.h"
 
-void ZExplodeAllVehiclesEffect::OnEnterScene()
+void ZExplodeAllVehiclesEffect::OnEnterScene(const std::string_view& p_sScene)
 {
-    ZSingleTimeEffectBase::OnEnterScene();
+    ZSingleTimeEffectBase::OnEnterScene(p_sScene);
 
     m_aFuelTanks = Utils::ZEntityFinder()
                        .BlueprintResource<"[assembly:/_pro/vehicles/templates/vehicle_logic.template?/vehicle_fueltank_a.entitytemplate].pc_entityblueprint">()

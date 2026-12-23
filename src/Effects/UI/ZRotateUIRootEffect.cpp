@@ -33,7 +33,7 @@ void ZRotateUIRootEffect::OnModUnload()
     Globals::GameLoopManager->UnregisterFrameUpdate(s_Delegate, 1, EUpdateMode::eUpdateAlways);
 }
 
-void ZRotateUIRootEffect::OnEnterScene()
+void ZRotateUIRootEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     m_rUIRoot = Utils::ZEntityFinder()
                     .EntityID(EntityId::HM3::GameEssentials::MasterRoot)

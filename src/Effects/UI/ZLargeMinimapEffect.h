@@ -6,7 +6,7 @@
 class ZLargeMinimapEffect : public IChaosEffect
 {
   public:
-    void OnEnterScene() override;
+    void OnEnterScene(const std::string_view& p_sScene) override;
     void OnClearScene() override;
     bool Available() const override;
     bool IsCompatibleWith(const IChaosEffect* p_pOther) const override;

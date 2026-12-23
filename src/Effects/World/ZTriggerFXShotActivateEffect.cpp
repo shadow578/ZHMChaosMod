@@ -11,7 +11,7 @@
 
 #define TAG "[ZTriggerFXShotActivateEffect] "
 
-void ZTriggerFXShotActivateEffect::OnEnterScene()
+void ZTriggerFXShotActivateEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     m_aShotActivateEntities.clear();
 

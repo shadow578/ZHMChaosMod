@@ -8,7 +8,7 @@
 class ZReturnToSpawnEffect : public IChaosEffect
 {
   public:
-    void OnEnterScene() override;
+    void OnEnterScene(const std::string_view& p_sScene) override;
     void OnClearScene() override;
     void OnDrawDebugUI() override;
     bool Available() const override;

@@ -10,7 +10,7 @@
 
 #define TAG "[ZRGBLightsEffect] "
 
-void ZRGBLightsEffect::OnEnterScene()
+void ZRGBLightsEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     m_aLights.clear();
 
