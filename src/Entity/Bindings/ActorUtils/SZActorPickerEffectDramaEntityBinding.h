@@ -30,6 +30,8 @@ struct SZActorPickerEffectDramaEntityBinding : public SEntityBinding
      * This method may be called multiple times (after the previous effect has finished) to re-trigger the effect.
      * @param p_rActor The actor to trigger the effect on. Must also expose IActor.
      * @note This is a convenience method that calls RemoveActor and AddActor in sequence.
+     * @note Calling this when the effect is already playing may partially restart the effect.
+     *       e.g. for deathanimstand_burn, the screams will be re-triggered, but the burning animation will not restart.
      */
     inline void Start(const TEntityRef<ZActor> p_rActor)
     {

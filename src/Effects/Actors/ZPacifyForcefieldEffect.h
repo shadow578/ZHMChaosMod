@@ -1,7 +1,9 @@
 #pragma once
 #include "Effects/Base/Companion/ZActorUtilsEffectBase.h"
 
-#include "Helpers/EntityRefSet.h"
+#include "Helpers/Utils.h"
+
+#include <unordered_set>
 
 class ZActor;
 
@@ -28,7 +30,7 @@ class ZPacifyForcefieldEffect : public ZActorUtilsEffectBase
     bool m_bActive = false;
     float32 m_fRadius = 10.f;
     float32 m_fImpulseStrengthMax = 450.f; // scales by distance from player, so has to be quite high.
-    TEntityRefSet<ZActor> m_sPacifiedActors;
+    std::unordered_set<TEntityRef<ZActor>> m_sPacifiedActors;
 
     void PacifyAndTrackActor(const TEntityRef<ZActor>& p_rActor);
     void ReviveAndUntrackActor(const TEntityRef<ZActor>& p_rActor);
