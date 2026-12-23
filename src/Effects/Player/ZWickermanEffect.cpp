@@ -3,7 +3,6 @@
 #include <imgui.h>
 
 #include "Registry.h"
-#include "Helpers/Utils.h"
 #include "Helpers/ActorUtils.h"
 #include "Helpers/PlayerUtils.h"
 #include "Helpers/ZResourceProvider.h"
@@ -55,6 +54,12 @@ void ZWickermanEffect::OnSlowUpdate(const float32 p_fDeltaTime, const float32 p_
              EActorStateFlags::Dead // include pacified, they can still burn
          ))
     {
+        if (m_sAffectedActors.contains(s_rActor))
+        {
+            continue;
+        }
+        m_sAffectedActors.insert(s_rActor);
+
         if (auto s_Binding = GetActorPickerEffectDramaBinding(s_rActor))
         {
             s_Binding.m_pDramaTemplate = m_pDeathAnimBurnResource->GetResourceID();
