@@ -8,6 +8,8 @@
 class SGameUpdateEvent;
 class ZConfigurationAccessor;
 
+// NOTE: Changes to this interface must be reflected in ZEffectWrapper as well.
+
 /**
  * Interface for all chaos effects.
  * Effects must - at minimum - implement Start() for one-shot effects.
