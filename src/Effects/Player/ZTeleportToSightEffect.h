@@ -29,6 +29,7 @@ class ZTeleportToSightEffect : public IChaosEffect
 
     void OnDrawDebugUI() override;
     void Start() override;
+    void Stop() override;
 
     std::string GetDisplayName(const bool p_bVoting) const override;
 

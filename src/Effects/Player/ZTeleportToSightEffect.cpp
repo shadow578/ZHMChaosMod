@@ -144,8 +144,13 @@ void ZTeleportToSightEffect::Start()
     // do the teleport
     Logger::Debug(TAG "Teleporting player to '{}' @ {}", m_oNextTarget->m_sName, m_oNextTarget->m_vPosition);
     Utils::TeleportPlayer(m_oNextTarget->m_vPosition);
+}
 
-    // select the next target
+void ZTeleportToSightEffect::Stop()
+{
+    // prepare the next target for next voting / start
+    // we need to do this here instead of in Start() as otherwise the display name would change after the effect is voted & started.
+    // since we're guranteed to not be up for voting again immediately (incompatible with self), picking the next target here is safe.
     PickNextTarget();
 }
 
@@ -154,9 +159,48 @@ void ZTeleportToSightEffect::PickNextTarget()
     if (!m_oCurrentMapInfo.has_value())
     {
         Logger::Error(TAG "Cannot pick next site, m_oCurrentMapInfo is nullopt");
+        return;
     }
 
-    m_oNextTarget = Math::SelectRandomElement(m_oCurrentMapInfo->m_aTargets);
+    if (m_oCurrentMapInfo->m_aTargets.empty())
+    {
+        Logger::Error(TAG "Cannot pick next site, m_oCurrentMapInfo has no targets");
+        return;
+    }
+
+    // pick random target for current scene, ensuring it's not the same.
+    // limit this to 10 attempts to avoid infinite loops in bad-luck scenarios.
+    const auto s_oPrevTarget = m_oNextTarget;
+    auto s_nAttempts = 0;
+    for (; s_nAttempts < 10; s_nAttempts++)
+    {
+        const auto s_NextTarget = Math::SelectRandomElement(m_oCurrentMapInfo->m_aTargets);
+        m_oNextTarget = s_NextTarget;
+
+        // skip further checks if theres only one target available
+        if (m_oCurrentMapInfo->m_aTargets.size() <= 1)
+        {
+            break;
+        }
+
+        // if we previously had a target, ensure we don't pick the same one again
+        if (s_oPrevTarget.has_value() && s_NextTarget.m_sName == s_oPrevTarget->m_sName)
+        {
+            // picked the same target, retry
+            continue;
+        }
+
+        // different, we're good
+        break;
+    }
+
+    if (!m_oNextTarget.has_value())
+    {
+        Logger::Error(TAG "Failed to pick next target! this should never happen.");
+        return;
+    }
+
+    Logger::Debug(TAG "Picked next target '{}' in {} attempts.", m_oNextTarget->m_sName, s_nAttempts + 1);
 }
 
 REGISTER_CHAOS_EFFECT(ZTeleportToSightEffect)
