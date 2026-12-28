@@ -12,6 +12,7 @@
 #include <queue>
 #include <functional>
 #include <memory>
+#include <mutex>
 
 class ZUpdateCheck;
 
@@ -36,10 +37,16 @@ class ChaosMod : public IPluginInterface
 
   private: // Misc.
     ZTimer m_SlowUpdateTimer;
+    std::mutex m_DeferredFrameUpdateActionsMutex;
     std::queue<std::function<void()>> m_qDeferredFrameUpdateActions;
     std::unique_ptr<ZUpdateCheck> m_pUpdateCheck;
 
     void ForeachEffect(const bool p_bIsLifecycleCall, std::function<void(std::shared_ptr<IChaosEffect> p_pEffect)> p_Callback);
+
+    /// Run the given action during the next frame update.
+    /// The UI is drawn on the render thread, so anything it does that affects the game or active effects must go through here.
+    void DeferToFrameUpdate(std::function<void()> p_Action);
+    void RunDeferredFrameUpdateActions();
 
     void OnEffectSlowUpdate();
     void OnLoadOrClearScene();
@@ -130,6 +137,9 @@ class ChaosMod : public IPluginInterface
     int m_nVoteOptions;
 
     std::shared_ptr<IVotingIntegration> m_pVotingIntegration = nullptr;
+
+    // only modified by the game thread. hold the lock while modifying, or when reading from any other thread (UI).
+    std::mutex m_ActiveEffectsMutex;
     std::vector<SActiveEffect> m_aActiveEffects;
 
     std::shared_ptr<IVotingIntegration> GetCurrentVotingIntegration();

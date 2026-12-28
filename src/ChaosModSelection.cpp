@@ -77,6 +77,8 @@ void ChaosMod::ActivateEffect(std::shared_ptr<IChaosEffect>& p_pEffect, const fl
         .m_fDuration = s_fDuration,
         .m_fTimeRemaining = s_fDuration
     };
+
+    std::lock_guard s_Lock(m_ActiveEffectsMutex);
     m_aActiveEffects.push_back(s_ActiveEffect);
 }
 
@@ -103,6 +105,7 @@ void ChaosMod::UpdateEffectExpiration(const float32 p_fDeltaTime)
     }
 
     // remove expired
+    std::lock_guard s_Lock(m_ActiveEffectsMutex);
     m_aActiveEffects.erase(
         std::remove_if(m_aActiveEffects.begin(), m_aActiveEffects.end(), [](const SActiveEffect& e) {
             return e.m_fTimeRemaining <= 0.0f;
