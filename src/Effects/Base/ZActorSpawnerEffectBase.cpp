@@ -19,7 +19,6 @@ void ZActorSpawnerEffectBase::LoadResources()
 void ZActorSpawnerEffectBase::OnClearScene()
 {
     m_pActorSpawner = nullptr;
-    ZHMRepositoryHelper::GetInstance().Reset();
 }
 
 bool ZActorSpawnerEffectBase::Available() const

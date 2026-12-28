@@ -59,8 +59,6 @@ void ZSpawnRepositoryItemEffectBase::PushRepositoryProp(const ZRepositoryID& p_R
 
 void ZSpawnRepositoryItemEffectBase::OnClearScene()
 {
-    ZHMRepositoryHelper::GetInstance().Reset();
-
     m_aRepositoryProps.clear();
 
     m_pItemSpawnerSpawner = nullptr;
