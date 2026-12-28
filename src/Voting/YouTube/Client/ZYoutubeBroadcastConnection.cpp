@@ -27,7 +27,17 @@ ZYoutubeBroadcastConnection::~ZYoutubeBroadcastConnection()
 
 bool ZYoutubeBroadcastConnection::Connect()
 {
-    m_ActiveBroadcast = GetActiveBroadcast();
+    try
+    {
+        m_ActiveBroadcast = GetActiveBroadcast();
+    }
+    catch (const std::exception& e)
+    {
+        // most likely a malformed response
+        Logger::Error(TAG "Failed to get active broadcast: {}", e.what());
+        m_ActiveBroadcast = {};
+    }
+
     if (!m_ActiveBroadcast)
     {
         Logger::Error(TAG "No active live broadcast found for the authenticated user.");
@@ -43,12 +53,19 @@ bool ZYoutubeBroadcastConnection::Connect()
 
 void ZYoutubeBroadcastConnection::Disconnect()
 {
-    m_ActiveBroadcast = {};
+    // stop polling before clearing the broadcast, as the polling thread uses it
+    {
+        std::lock_guard s_Lock(m_ChatPollingStopMutex);
+        m_bStopChatPolling = true;
+    }
+    m_ChatPollingStopCv.notify_all();
 
     if (m_ChatPollingThread.joinable())
     {
         m_ChatPollingThread.join();
     }
+
+    m_ActiveBroadcast = {};
 }
 
 YT::SLiveBroadcast ZYoutubeBroadcastConnection::GetActiveBroadcast()
@@ -239,12 +256,25 @@ void ZYoutubeBroadcastConnection::RunLiveChatPolling()
     int s_nThrottleMs = 0;
     while (IsConnected())
     {
-        if (s_nThrottleMs > 0)
         {
-            std::this_thread::sleep_for(std::chrono::milliseconds(s_nThrottleMs));
+            std::unique_lock s_Lock(m_ChatPollingStopMutex);
+            if (m_ChatPollingStopCv.wait_for(s_Lock, std::chrono::milliseconds(s_nThrottleMs), [this]() { return m_bStopChatPolling; }))
+            {
+                break;
+            }
         }
 
-        s_nThrottleMs = GetLiveChatMessages(s_sNextPageToken);
+        try
+        {
+            s_nThrottleMs = GetLiveChatMessages(s_sNextPageToken);
+        }
+        catch (const std::exception& e)
+        {
+            // most likely a malformed response
+            Logger::Error(TAG "Failed to process live chat messages: {}", e.what());
+            s_nThrottleMs = -1;
+        }
+
         if (s_nThrottleMs < 0)
         {
             Logger::Error(TAG "Live chat polling error!");

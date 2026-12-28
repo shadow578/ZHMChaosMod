@@ -1,6 +1,9 @@
 #pragma once
 #include <string>
 #include <functional>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 
 #include <ixwebsocket/IXHttpClient.h>
 
@@ -101,6 +104,10 @@ class ZYoutubeBroadcastConnection
     std::function<void(const YT::SLiveChatMessage&)> m_OnChatMessageCallback;
     std::function<void(const YT::SLivePollDetails&)> m_OnPollUpdateCallback;
     std::thread m_ChatPollingThread;
+
+    std::mutex m_ChatPollingStopMutex;
+    std::condition_variable m_ChatPollingStopCv;
+    bool m_bStopChatPolling = false;
 
     void RunLiveChatPolling();
     int GetLiveChatMessages(std::string& p_sPageToken);

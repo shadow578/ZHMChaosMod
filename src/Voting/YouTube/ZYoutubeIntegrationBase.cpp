@@ -46,9 +46,9 @@ void ZYoutubeIntegrationBase::DrawConfigUI()
         ImGui::TextColored(ImVec4(0.0f, 1.0f, 0.0f, 1.0f), ICON_MD_CHECK_CIRCLE " Connected to YouTube");
 
         ImGui::SameLine();
-        if (m_pCurrentBroadcast && m_pCurrentBroadcast->IsConnected())
+        if (const auto s_pBroadcast = GetCurrentBroadcast(); s_pBroadcast && s_pBroadcast->IsConnected())
         {
-            ImGui::TextDisabled("(%s)", m_pCurrentBroadcast->GetBroadcastInfo().m_sTitle.c_str());
+            ImGui::TextDisabled("(%s)", s_pBroadcast->GetBroadcastInfo().m_sTitle.c_str());
         }
         else
         {
@@ -132,19 +132,34 @@ std::shared_ptr<IChaosEffect> ZYoutubeIntegrationBase::EndVote()
     return s_pEffect;
 }
 
+std::shared_ptr<ZYoutubeBroadcastConnection> ZYoutubeIntegrationBase::GetCurrentBroadcast() const
+{
+    std::lock_guard s_Lock(m_CurrentBroadcastMutex);
+    return m_pCurrentBroadcast;
+}
+
+void ZYoutubeIntegrationBase::SetCurrentBroadcast(std::shared_ptr<ZYoutubeBroadcastConnection> p_pBroadcast)
+{
+    // after the swap, p_pBroadcast holds the previous connection. it is released outside of the lock,
+    // since closing a connection waits for its polling thread.
+    std::lock_guard s_Lock(m_CurrentBroadcastMutex);
+    m_pCurrentBroadcast.swap(p_pBroadcast);
+}
+
 void ZYoutubeIntegrationBase::ConnectCurrentBroadcast()
 {
     const auto s_pAuthToken = m_pYoutubeAuth->GetAuthToken();
     if (!s_pAuthToken)
     {
-        m_pCurrentBroadcast = nullptr;
+        SetCurrentBroadcast(nullptr);
         return;
     }
 
-    m_pCurrentBroadcast = std::make_shared<ZYoutubeBroadcastConnection>(s_pAuthToken);
-    if (m_pCurrentBroadcast && m_pCurrentBroadcast->IsConnected())
+    const auto s_pBroadcast = std::make_shared<ZYoutubeBroadcastConnection>(s_pAuthToken);
+    SetCurrentBroadcast(s_pBroadcast);
+    if (s_pBroadcast->IsConnected())
     {
-        Logger::Debug(TAG "Connected to broadcast {}", m_pCurrentBroadcast->GetBroadcastInfo().m_sTitle);
+        Logger::Debug(TAG "Connected to broadcast {}", s_pBroadcast->GetBroadcastInfo().m_sTitle);
         OnBroadcastConnected();
     }
     else
@@ -156,5 +171,5 @@ void ZYoutubeIntegrationBase::ConnectCurrentBroadcast()
 void ZYoutubeIntegrationBase::Disconnect()
 {
     m_pYoutubeAuth->ClearAuthToken();
-    m_pCurrentBroadcast = nullptr;
+    SetCurrentBroadcast(nullptr);
 }

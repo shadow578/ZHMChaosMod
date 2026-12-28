@@ -21,13 +21,14 @@ ZYoutubeChatVotingIntegration::ZYoutubeChatVotingIntegration()
 
 void ZYoutubeChatVotingIntegration::OnBroadcastConnected()
 {
-    if (!m_pCurrentBroadcast)
+    const auto s_pBroadcast = GetCurrentBroadcast();
+    if (!s_pBroadcast)
     {
         return;
     }
 
     // forward chat messages to voting system
-    m_pCurrentBroadcast->SetOnChatMessageCallback(
+    s_pBroadcast->SetOnChatMessageCallback(
         [this](const YT::SLiveChatMessage& p_Message) {
             if (m_bMembersOnlyVoting)
             {
@@ -50,7 +51,7 @@ void ZYoutubeChatVotingIntegration::OnBroadcastConnected()
 
 void ZYoutubeChatVotingIntegration::StartVoteImpl()
 {
-    if (m_pCurrentBroadcast && m_pCurrentBroadcast->IsConnected())
+    if (const auto s_pBroadcast = GetCurrentBroadcast(); s_pBroadcast && s_pBroadcast->IsConnected())
     {
         std::vector<ZChatVoting::SVoteOption> s_nOptions;
         s_nOptions.reserve(m_aActiveVote.size());
@@ -132,7 +133,8 @@ void ZYoutubeChatVotingIntegration::DrawConfigUI()
 
 void ZYoutubeChatVotingIntegration::DrawOverlayUI()
 {
-    if (!m_pCurrentBroadcast || !m_pCurrentBroadcast->IsConnected())
+    const auto s_pBroadcast = GetCurrentBroadcast();
+    if (!s_pBroadcast || !s_pBroadcast->IsConnected())
     {
         ImGui::Text("Not connected to a YouTube broadcast.");
         return;
