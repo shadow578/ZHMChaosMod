@@ -137,14 +137,14 @@ int TwitchVoting::ParseVote(const std::string& p_sMessage)
     s_sTrimmed = s_sTrimmed.substr(s_nStart);
 
     // Check if the message starts with a digit
-    if (!s_sTrimmed.empty() && std::isdigit(s_sTrimmed[0]))
+    if (!s_sTrimmed.empty() && std::isdigit(static_cast<unsigned char>(s_sTrimmed[0])))
     {
         const auto s_nVote = s_sTrimmed[0] - '0';
 
         // Ensure it's a valid vote (1-9) and either end of string or followed by non-digit
         if (s_nVote >= 1 && s_nVote <= 9)
         {
-            if (s_sTrimmed.length() == 1 || !std::isdigit(s_sTrimmed[1]))
+            if (s_sTrimmed.length() == 1 || !std::isdigit(static_cast<unsigned char>(s_sTrimmed[1])))
             {
                 return s_nVote;
             }
