@@ -110,7 +110,8 @@ void ZYoutubeAuthHandler::RunTokenCaptureServer()
                     s_sUriPath = s_sUri.substr(0, s_nQueryStart);
                 }
 
-                Logger::Debug(TAG "HTTP {} {} ({})", p_pRequest->method, s_sUri, s_sUriPath);
+                // don't log query params, they contain the authorization code
+                Logger::Debug(TAG "HTTP {} {}", p_pRequest->method, s_sUriPath);
 
                 if (s_sUriPath == "/") // /?<bunch of crap from google>
                 {
@@ -178,7 +179,7 @@ void ZYoutubeAuthHandler::RunTokenCaptureServer()
                         );
                     }
 
-                    Logger::Debug(TAG "Received authorization code '{}' for state '{}'", s_sCode, s_sState);
+                    Logger::Debug(TAG "Received authorization code for state '{}'", s_sState);
 
                     // ensure state matches expected
                     if (s_sState != m_sCurrentOAuthState)
@@ -193,11 +194,21 @@ void ZYoutubeAuthHandler::RunTokenCaptureServer()
                         );
                     }
 
-                    const auto s_pAuthToken = ZAuthToken::FromAuthCode(
-                        m_sClientId,
-                        s_sCode,
-                        ("http://localhost:" + std::to_string(m_nTokenCapturePort))
-                    );
+                    std::shared_ptr<ZAuthToken> s_pAuthToken;
+                    try
+                    {
+                        s_pAuthToken = ZAuthToken::FromAuthCode(
+                            m_sClientId,
+                            s_sCode,
+                            ("http://localhost:" + std::to_string(m_nTokenCapturePort))
+                        );
+                    }
+                    catch (const std::exception& e)
+                    {
+                        // most likely a malformed response
+                        Logger::Error(TAG "Failed to exchange authorization code: {}", e.what());
+                    }
+
 
                     if (!s_pAuthToken)
                     {
@@ -272,6 +283,9 @@ void ZYoutubeAuthHandler::RunTokenCaptureServer()
 void ZYoutubeAuthHandler::SetAuthToken(std::shared_ptr<ZAuthToken> p_pToken)
 {
     Logger::Debug(TAG "Obtained auth token!");
+
+    // tokens are only valid for about an hour
+    p_pToken->StartAutoRefresh();
 
     {
         std::lock_guard s_Lock(m_AuthTokenMutex);

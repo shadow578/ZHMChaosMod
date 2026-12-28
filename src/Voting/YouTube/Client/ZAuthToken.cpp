@@ -90,9 +90,17 @@ void ZAuthToken::Refresh(const bool p_bForce)
         return;
     }
 
-    if (!RefreshToken())
+    try
     {
-        Logger::Error(TAG "Failed to refresh auth token!");
+        if (!RefreshToken())
+        {
+            Logger::Error(TAG "Failed to refresh auth token!");
+        }
+    }
+    catch (const std::exception& e)
+    {
+        // most likely a malformed response
+        Logger::Error(TAG "Failed to refresh auth token: {}", e.what());
     }
 }
 
@@ -219,37 +227,29 @@ void ZAuthToken::StopAutoRefresh()
 
 void ZAuthToken::RunAutoRefresh()
 {
-    std::mutex s_SleepMutex;
-
-    for (;;)
+    std::unique_lock s_Lock(m_AutoRefreshMutex);
+    while (m_bAutoRefreshRunning)
     {
-        const auto s_nRemainingSeconds = GetRemainingValiditySeconds();
-
         // sleep until 5 minutes before expiration
         // sleep at least 60 seconds
-        auto s_nSleepSeconds = s_nRemainingSeconds - c_nTokenRefreshThresholdSeconds;
-        if (s_nSleepSeconds < 60)
+        const auto s_nRemainingSeconds = GetRemainingValiditySeconds();
+        uint64_t s_nSleepSeconds = 60;
+        if (s_nRemainingSeconds > c_nTokenRefreshThresholdSeconds + s_nSleepSeconds)
         {
-            s_nSleepSeconds = 60;
+            s_nSleepSeconds = s_nRemainingSeconds - c_nTokenRefreshThresholdSeconds;
         }
 
         Logger::Debug(TAG "Next auto-refresh in {} seconds", s_nSleepSeconds);
 
+        if (m_AutoRefreshCv.wait_for(s_Lock, std::chrono::seconds(s_nSleepSeconds), [this]() { return !m_bAutoRefreshRunning; }))
         {
-            std::unique_lock<std::mutex> s_SleepLock(s_SleepMutex);
-            m_AutoRefreshCv.wait_for(s_SleepLock, std::chrono::seconds(s_nSleepSeconds));
-        }
-
-        {
-            std::lock_guard s_Lock(m_AutoRefreshMutex);
-            if (!m_bAutoRefreshRunning)
-            {
-                break;
-            }
+            break;
         }
 
         // force refresh
+        s_Lock.unlock();
         Refresh(true);
+        s_Lock.lock();
     }
 
     Logger::Debug(TAG "Auto-refresh thread exiting");
