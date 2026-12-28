@@ -25,7 +25,6 @@ void ZActorToWineEffect::LoadResources()
     if (!m_WineBottleProp)
     {
         Logger::Error(TAG "Failed to load wine bottle repository prop");
-        m_bIsAvailable = false;
     }
 }
 
