@@ -105,7 +105,10 @@ std::vector<std::pair<TEntityRef<ZActor>, float32>> Utils::GetNearbyActors(
 
     if (p_nMaxCount == 1)
     {
-        s_aNearbyActors.emplace_back(s_rClosestActor, s_fClosestDistance);
+        if (s_rClosestActor)
+        {
+            s_aNearbyActors.emplace_back(s_rClosestActor, s_fClosestDistance);
+        }
         return s_aNearbyActors;
     }
 
