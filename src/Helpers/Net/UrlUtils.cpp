@@ -12,10 +12,10 @@ std::string UrlUtils::URLEncode(const std::string& p_sComponent)
     {
         // take as-is?
         if (
-            std::isalnum(s_cChar) // A-Z a-z 0-9
-            || s_cChar == '-'     // allowed special chars
+            std::isalnum(static_cast<unsigned char>(s_cChar)) // A-Z a-z 0-9
+            || s_cChar == '-'                                 // allowed special chars
             || s_cChar == '_'
-            || s_cChar == '~'
+            || s_cChar == '.'
             || s_cChar == '~'
         )
         {
