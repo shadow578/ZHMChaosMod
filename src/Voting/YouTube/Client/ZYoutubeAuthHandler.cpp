@@ -209,7 +209,6 @@ void ZYoutubeAuthHandler::RunTokenCaptureServer()
                         Logger::Error(TAG "Failed to exchange authorization code: {}", e.what());
                     }
 
-
                     if (!s_pAuthToken)
                     {
                         return std::make_shared<ix::HttpResponse>(
