@@ -222,7 +222,7 @@ namespace Utils
         const auto* s_pTypeInfo = s_PropValue.GetTypeID()->GetTypeInfo();
         if (!s_pTypeInfo || !s_pTypeInfo->pszTypeName || p_sTypeName != s_pTypeInfo->pszTypeName)
         {
-            Logger::Warn(TAG "Failed to get '{}' on EID {:016X}: type is mismatched! Expected '{}', got '{}'", p_sProperty, p_rEntity ? p_rEntity.GetEntity()->GetType()->m_nEntityID : 0, p_sTypeName, s_pTypeInfo->pszTypeName ? s_pTypeInfo->pszTypeName : "<null>");
+            Logger::Warn(TAG "Failed to get '{}' on EID {:016X}: type is mismatched! Expected '{}', got '{}'", p_sProperty, p_rEntity ? p_rEntity.GetEntity()->GetType()->m_nEntityID : 0, p_sTypeName, s_pTypeInfo && s_pTypeInfo->pszTypeName ? s_pTypeInfo->pszTypeName : "<null>");
             return std::nullopt;
         }
 

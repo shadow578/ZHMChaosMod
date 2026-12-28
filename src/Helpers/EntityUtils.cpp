@@ -59,9 +59,7 @@ std::vector<ZEntityRef> Utils::ZEntityFinder::Find(const size_t p_nMaxResults) c
             const ZEntityRef s_rSubEntity = s_pCurrentFactory->GetSubEntity(s_rCurrentRoot.m_pObj, i);
             const auto s_pSubEntityFactory = s_pCurrentFactory->GetSubEntityBlueprint(i);
 
-            if (!s_rSubEntity
-                || !s_rSubEntity->GetType()
-                || !Utils::IsReasonableEntityRef(s_rSubEntity))
+            if (!Utils::IsReasonableEntityRef(s_rSubEntity))
             {
                 continue;
             }
@@ -163,7 +161,8 @@ std::string_view Utils::GetEntityName(const ZEntityRef& p_Entity, ZEntityBluepri
     if (p_pFactory->IsTemplateEntityBlueprintFactory())
     {
         const auto s_pTemplateBpFactory = reinterpret_cast<ZTemplateEntityBlueprintFactory*>(p_pFactory);
-        if (s_pTemplateBpFactory->m_pTemplateEntityBlueprint)
+        if (s_pTemplateBpFactory->m_pTemplateEntityBlueprint
+            && p_nSubIndex < s_pTemplateBpFactory->m_pTemplateEntityBlueprint->subEntities.size())
         {
             return s_pTemplateBpFactory->m_pTemplateEntityBlueprint->subEntities[p_nSubIndex].entityName.c_str();
         }
@@ -172,6 +171,11 @@ std::string_view Utils::GetEntityName(const ZEntityRef& p_Entity, ZEntityBluepri
     if (p_pFactory->IsAspectEntityBlueprintFactory())
     {
         const auto s_pAspectBpFactory = reinterpret_cast<ZAspectEntityBlueprintFactory*>(p_pFactory);
+        if (p_nSubIndex >= s_pAspectBpFactory->m_aSubEntitiesLookUp.size())
+        {
+            return "";
+        }
+
         const auto s_SubentityEntry = s_pAspectBpFactory->m_aSubEntitiesLookUp[p_nSubIndex];
         const auto s_nAspectIndex = s_SubentityEntry.m_nAspectIdx;
         const auto s_nSubentityIndex = s_SubentityEntry.m_nSubentityIdx;
@@ -179,7 +183,9 @@ std::string_view Utils::GetEntityName(const ZEntityRef& p_Entity, ZEntityBluepri
         const auto s_pTemplateBpFactory = reinterpret_cast<ZTemplateEntityBlueprintFactory*>(
             s_pAspectBpFactory->m_aBlueprintFactories[s_nAspectIndex]
         );
-        if (s_pTemplateBpFactory->m_pTemplateEntityBlueprint)
+        if (s_pTemplateBpFactory->IsTemplateEntityBlueprintFactory()
+            && s_pTemplateBpFactory->m_pTemplateEntityBlueprint
+            && s_nSubentityIndex < s_pTemplateBpFactory->m_pTemplateEntityBlueprint->subEntities.size())
         {
             return s_pTemplateBpFactory->m_pTemplateEntityBlueprint->subEntities[s_nSubentityIndex].entityName.c_str();
         }
@@ -233,6 +239,13 @@ static bool IsValidBlueprintFactoryPointer(ZEntityBlueprintFactoryBase* p_pBpFac
 
 ZEntityBlueprintFactoryBase* Utils::GetEntityBlueprintFactoryFor(ZEntityRef p_rEntity)
 {
+    // end of the owner chain?
+    // GetOwningEntity() on an empty ref returns an empty ref again, so we'd recurse forever without this.
+    if (!p_rEntity)
+    {
+        return nullptr;
+    }
+
     // has BP factory?
     if (auto* s_pBpFactory = p_rEntity.GetBlueprintFactory())
     {
@@ -255,38 +268,8 @@ ZEntityBlueprintFactoryBase* Utils::GetEntityBlueprintFactoryFor(ZEntityRef p_rE
                 return nullptr;
             }
 
-            // if aspect, get template sub-blueprint
-            // TODO untested, does this work?!
-            if (s_pBPFactory->IsAspectEntityBlueprintFactory())
-            {
-                const auto* s_pAspectBPFactory = reinterpret_cast<const ZAspectEntityBlueprintFactory*>(s_pBPFactory);
-
-                int s_AspectSubIndex = -1;
-                if (s_pAspectBPFactory->m_aSubEntitiesLookUp.m_pBegin && s_pAspectBPFactory->m_aSubEntitiesLookUp.m_pEnd)
-                {
-                    for (auto it = s_pAspectBPFactory->m_aSubEntitiesLookUp.m_pBegin; it != s_pAspectBPFactory->m_aSubEntitiesLookUp.m_pEnd; ++it)
-                    {
-                        if (it->m_nAspectIdx == s_nSubIndex)
-                        {
-                            s_AspectSubIndex = it->m_nSubentityIdx;
-                            break;
-                        }
-                    }
-                }
-
-                if (s_AspectSubIndex == -1)
-                {
-                    return nullptr;
-                }
-
-                s_pBPFactory = reinterpret_cast<ZEntityBlueprintFactoryBase*>(s_pAspectBPFactory->m_aBlueprintFactories[s_AspectSubIndex]);
-            }
-
-            // may have re-resolved the bp pointer (aspect entity), so check again to be sure.
-            if (!IsValidBlueprintFactoryPointer(s_pBPFactory))
-            {
-                return nullptr;
-            }
+            // note: aspect factories need no special handling here. their GetSubEntityIndex() and GetSubEntity()
+            // cover the sub-entities of all aspects, and apply the entity offset of the matching aspect.
             return s_pBPFactory;
         }
     }
