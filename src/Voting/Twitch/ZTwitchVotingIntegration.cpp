@@ -59,7 +59,7 @@ std::shared_ptr<IChaosEffect> ZTwitchVotingIntegration::EndVoteTwitch()
 {
     if (!m_pTwitch || !m_pTwitch->IsConnectedForVoting() || !m_pTwitch->IsVotingActive())
     {
-        Logger::Debug(TAG "Started twitch voting with {} options", m_aActiveVote.size());
+        Logger::Debug(TAG "Twitch voting is not active");
         return nullptr;
     }
 
@@ -76,7 +76,7 @@ std::shared_ptr<IChaosEffect> ZTwitchVotingIntegration::EndVoteTwitch()
     const auto s_nWinner = Math::SelectRandomElement(s_aWinningOptions);
 
     // out of range?!
-    if (s_nWinner < 0 || s_nWinner > m_aActiveVote.size())
+    if (s_nWinner < 0 || s_nWinner >= m_aActiveVote.size())
     {
         return nullptr;
     }
