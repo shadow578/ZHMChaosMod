@@ -1,5 +1,6 @@
 #pragma once
 #include <Glacier/ZEntity.h>
+#include <Glacier/ZResource.h>
 
 #include <functional>
 #include <string>
@@ -58,6 +59,15 @@ namespace Utils
      * @param p_pPtr Pointer to check.
      */
     bool IsReasonablePointer(const void* p_pPtr);
+
+    /**
+     * Release the reference held by a resource pointer (if any) and reset it to an empty pointer.
+     *
+     * Use this instead of `ptr = {}`: ZResourcePtr has no copy assignment operator, so assigning
+     * just overwrites the resource index and leaks the reference that was held before.
+     * That might cause a game crash if the chunk containing the resource is unmounted.
+     */
+    void ReleaseResourcePtr(ZResourcePtr& p_rResourcePtr);
 }; // namespace Utils
 
 // std::hash and std::equal_to specializations for TEntityRef<T>, as the SDK lacks them.
