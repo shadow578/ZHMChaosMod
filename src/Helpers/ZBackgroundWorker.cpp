@@ -1,5 +1,9 @@
 #include "ZBackgroundWorker.h"
 
+#include <Logging.h>
+
+#define TAG "[ZBackgroundWorker] "
+
 ZBackgroundWorker::ZBackgroundWorker()
 {
     m_WorkerThread = std::thread(&ZBackgroundWorker::RunWorker, this);
@@ -7,7 +11,11 @@ ZBackgroundWorker::ZBackgroundWorker()
 
 ZBackgroundWorker::~ZBackgroundWorker()
 {
-    m_bRunning = false;
+    {
+        // must hold the lock, otherwise the worker may miss the notification and we'd wait for it forever
+        std::lock_guard<std::mutex> s_Lock(m_QueueMutex);
+        m_bRunning = false;
+    }
     m_NewTaskCondition.notify_all();
 
     if (m_WorkerThread.joinable())
@@ -46,7 +54,15 @@ void ZBackgroundWorker::RunWorker()
 
         if (s_Task)
         {
-            s_Task();
+            // an exception leaving the thread would terminate the game
+            try
+            {
+                s_Task();
+            }
+            catch (const std::exception& e)
+            {
+                Logger::Error(TAG "Task failed with exception: {}", e.what());
+            }
         }
     }
 }
