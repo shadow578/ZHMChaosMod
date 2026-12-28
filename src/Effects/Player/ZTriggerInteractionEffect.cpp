@@ -13,7 +13,7 @@
 
 #define TAG "[ZTriggerInteractionEffect] "
 
-void ZTriggerInteractionEffect::OnEnterScene()
+void ZTriggerInteractionEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     const auto& s_aInteractions = Utils::ZEntityFinder()
                                       .BlueprintResource<"[assembly:/_pro/design/gamecore/interactionbase.template?/interaction_subaction_noinvestigate.entitytemplate].pc_entityblueprint">()

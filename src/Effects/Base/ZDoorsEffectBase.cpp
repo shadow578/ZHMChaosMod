@@ -6,7 +6,7 @@
 
 #define TAG "[ZDoorsEffectBase] "
 
-void ZDoorsEffectBase::OnEnterScene()
+void ZDoorsEffectBase::OnEnterScene(const std::string_view& p_sScene)
 {
     m_aDoors.clear();
 

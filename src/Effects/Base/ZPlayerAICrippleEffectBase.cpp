@@ -7,7 +7,7 @@ void ZPlayerAICrippleEffectBase::LoadResources()
     m_pAICrippleSpawner = ZTemplateEntitySpawner::Create<"[modules:/zaicrippleentity.class].pc_entitytype">();
 }
 
-void ZPlayerAICrippleEffectBase::OnEnterScene()
+void ZPlayerAICrippleEffectBase::OnEnterScene(const std::string_view& p_sScene)
 {
     if (m_pAICrippleSpawner && m_pAICrippleSpawner->IsAvailable())
     {

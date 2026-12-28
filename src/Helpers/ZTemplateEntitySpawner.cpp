@@ -18,8 +18,7 @@ ZTemplateEntitySpawner::~ZTemplateEntitySpawner()
     // alternatively, one could also just leave the resource loaded, but this is cleaner.
     DespawnAll();
 
-    // free resource
-    ZResourceProvider::~ZResourceProvider();
+    // the resource is released by ~ZResourceProvider, which runs automatically after this.
 }
 
 ZEntityRef ZTemplateEntitySpawner::Spawn()

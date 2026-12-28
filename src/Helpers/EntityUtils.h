@@ -189,6 +189,46 @@ namespace Utils
 
         return true;
     }
+
+    /**
+     * safely get a property from an entity when that property's type name cannot be reflected normally.
+     * Returns std::nullopt if failed or invalid
+     * @template TLookup Type used for property lookup.
+     * @template TActual Actual type to cast the property value to. Must match the runtime type of the property.
+     * @param p_rEntity The entity to get the property from. if invalid, returns std::nullopt.
+     * @param p_sProperty The property name. If not found or of wrong type, returns std::nullopt.
+     * @param p_sTypeName Runtime type name to compare against. Defaults to the compile-time type name.
+     * @note ONLY use this function as a last resort. GetProperty<T> should be used whenever possible!
+     */
+    template <typename TLookup, typename TActual>
+    std::optional<TActual> GetPropertyWithManualLookupType(
+        const ZEntityRef& p_rEntity,
+        const std::string& p_sProperty,
+        const std::string_view p_sTypeName = ZHMTypeName<TActual>
+    )
+    {
+        if (!IsReasonableEntityRef(p_rEntity))
+        {
+            return std::nullopt;
+        }
+
+        auto s_PropValue = p_rEntity.GetProperty<TLookup>(p_sProperty);
+        if (s_PropValue.IsEmpty())
+        {
+            Logger::Debug(TAG "Failed to get '{}' on EID {:016X}: was null.", p_sProperty, p_rEntity ? p_rEntity.GetEntity()->GetType()->m_nEntityID : 0);
+            return std::nullopt;
+        }
+
+        const auto* s_pTypeInfo = s_PropValue.GetTypeID()->GetTypeInfo();
+        if (!s_pTypeInfo || !s_pTypeInfo->pszTypeName || p_sTypeName != s_pTypeInfo->pszTypeName)
+        {
+            Logger::Warn(TAG "Failed to get '{}' on EID {:016X}: type is mismatched! Expected '{}', got '{}'", p_sProperty, p_rEntity ? p_rEntity.GetEntity()->GetType()->m_nEntityID : 0, p_sTypeName, s_pTypeInfo->pszTypeName ? s_pTypeInfo->pszTypeName : "<null>");
+            return std::nullopt;
+        }
+
+        return *static_cast<TActual*>(s_PropValue.GetData());
+    }
+
 }; // namespace Utils
 
 #undef TAG

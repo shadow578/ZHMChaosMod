@@ -2,10 +2,13 @@
 #include <Glacier/ZPrimitives.h>
 
 #include <string>
+#include <string_view>
 #include <set>
 
 class SGameUpdateEvent;
 class ZConfigurationAccessor;
+
+// NOTE: Changes to this interface must be reflected in ZEffectWrapper as well.
 
 /**
  * Interface for all chaos effects.
@@ -53,8 +56,10 @@ class IChaosEffect
 
     /**
      * Called when a new scene finished loading and enters play mode.
+     * @param p_sScene Name of the scene that was entered,
+     *        e.g. "assembly:/_pro/scenes/missions/miami/scene_flamingo.entity" for Miami.
      */
-    virtual void OnEnterScene() {};
+    virtual void OnEnterScene(const std::string_view& p_sScene) {};
 
     /**
      * Called when the current scene unloads.

@@ -13,7 +13,7 @@
 
 #define TAG "[ZReturnToSpawnEffect] "
 
-void ZReturnToSpawnEffect::OnEnterScene()
+void ZReturnToSpawnEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     m_aSpawnPoints.clear();
 

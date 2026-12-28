@@ -19,7 +19,7 @@
 
 #define TAG "[ZBouncyMinimapEffect] "
 
-void ZBouncyMinimapEffect::OnEnterScene()
+void ZBouncyMinimapEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     m_rMinimapContainer = Utils::ZEntityFinder()
                               .EntityID(EntityId::HM3::Minimap::Container)

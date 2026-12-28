@@ -8,7 +8,7 @@
 
 #define TAG "[ZRenderPostfilterEffectBase] "
 
-void ZRenderPostfilterEffectBase::OnEnterScene()
+void ZRenderPostfilterEffectBase::OnEnterScene(const std::string_view& p_sScene)
 {
     m_PostfilterLayer = {};
     m_PostfilterParameters = {};

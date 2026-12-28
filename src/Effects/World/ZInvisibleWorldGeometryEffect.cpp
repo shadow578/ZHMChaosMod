@@ -6,7 +6,7 @@
 
 #define TAG "[ZInvisibleWorldGeometryEffect] "
 
-void ZInvisibleWorldGeometryEffect::OnEnterScene()
+void ZInvisibleWorldGeometryEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     m_aRooms.clear();
     m_aCurrentlyHiddenRooms.clear();

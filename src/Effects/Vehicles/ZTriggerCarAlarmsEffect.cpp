@@ -3,7 +3,7 @@
 #include "Registry.h"
 #include "Helpers/EntityUtils.h"
 
-void ZTriggerCarAlarmsEffect::OnEnterScene()
+void ZTriggerCarAlarmsEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     m_aVehicleCores = Utils::ZEntityFinder()
                           .BlueprintResource<"[assembly:/_pro/vehicles/templates/vehicle_logic.template?/vehicle_core.entitytemplate].pc_entityblueprint">()

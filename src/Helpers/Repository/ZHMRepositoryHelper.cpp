@@ -1,5 +1,7 @@
 #include "ZHMRepositoryHelper.h"
 
+#include "Helpers/Utils.h"
+
 #include <Logging.h>
 
 #define TAG "[ZHMRepositoryHelper] "
@@ -10,6 +12,9 @@ void ZHMRepositoryHelper::Initialize()
     {
         return;
     }
+
+    // GetResourcePtr overwrites the pointer without releasing it, so release leftovers of a failed attempt first
+    Utils::ReleaseResourcePtr(m_RepositoryResource);
 
     // load repository
     const auto s_ridRepository = ResId<"[assembly:/repository/pro.repo].pc_repo">;
@@ -56,7 +61,7 @@ void ZHMRepositoryHelper::Initialize()
 
 void ZHMRepositoryHelper::Reset()
 {
-    m_RepositoryResource = {};
+    Utils::ReleaseResourcePtr(m_RepositoryResource);
     m_mRepositoryIdToKey.clear();
     m_mRepositoryKeyToType.clear();
 }

@@ -15,7 +15,7 @@ class ZRotateUIRootEffect : public IChaosEffect
 
     void OnEngineInitialized() override;
     void OnModUnload() override;
-    void OnEnterScene() override;
+    void OnEnterScene(const std::string_view& p_sScene) override;
     void OnClearScene() override;
     bool Available() const override;
     bool IsCompatibleWith(const IChaosEffect* p_Other) const override;

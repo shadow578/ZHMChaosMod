@@ -26,7 +26,7 @@ void ZCustomReticleEffect::LoadResources()
     }
 }
 
-void ZCustomReticleEffect::OnEnterScene()
+void ZCustomReticleEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     m_ReticleView = SpawnImageAndVideoView();
     m_OriginalReticle = Utils::ZEntityFinder()

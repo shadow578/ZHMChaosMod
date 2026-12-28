@@ -13,7 +13,7 @@
 
 #define TAG "[ZSwapTargetsEffect] "
 
-void ZSwapTargetsEffect::OnEnterScene()
+void ZSwapTargetsEffect::OnEnterScene(const std::string_view& p_sScene)
 {
     m_aTargetSpatials.clear();
 

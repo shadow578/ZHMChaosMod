@@ -109,3 +109,11 @@ bool Utils::IsReasonablePointer(const void* p_pPtr)
     // looks reasonable enough
     return true;
 }
+
+void Utils::ReleaseResourcePtr(ZResourcePtr& p_rResourcePtr)
+{
+    // hand the reference over to a temporary, whose destructor then releases it
+    ZResourcePtr s_Released;
+    s_Released.m_nResourceIndex = p_rResourcePtr.m_nResourceIndex;
+    p_rResourcePtr.m_nResourceIndex = -1;
+}

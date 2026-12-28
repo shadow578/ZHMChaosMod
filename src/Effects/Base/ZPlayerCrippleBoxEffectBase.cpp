@@ -14,7 +14,7 @@ void ZPlayerCrippleBoxEffectBase::LoadResources()
     m_pCrippleBoxSpawner = ZTemplateEntitySpawner::Create<"[modules:/zhm5cripplebox.class].pc_entitytype">();
 }
 
-void ZPlayerCrippleBoxEffectBase::OnEnterScene()
+void ZPlayerCrippleBoxEffectBase::OnEnterScene(const std::string_view& p_sScene)
 {
     if (m_pCrippleBoxSpawner && m_pCrippleBoxSpawner->IsAvailable())
     {

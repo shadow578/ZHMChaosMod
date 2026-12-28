@@ -2,7 +2,7 @@
 #include <Glacier/ZMath.h>
 #include <Glacier/SColorRGB.h>
 
-#include <vector>
+#include <ranges>
 #include <random>
 #include <type_traits>
 
@@ -38,15 +38,16 @@ namespace Math
      * @template T Element type.
      * @param p_aElements List to select from.
      */
-    template <typename T>
-    static T SelectRandomElement(const std::vector<T>& p_aElements)
+    template <std::ranges::random_access_range T>
+        requires std::ranges::sized_range<T>
+    static auto SelectRandomElement(const T& p_aElements)
     {
-        if (p_aElements.empty())
+        if (std::ranges::empty(p_aElements))
         {
-            throw std::runtime_error("SelectRandomElement called with empty vector.");
+            throw std::runtime_error("SelectRandomElement called with empty range.");
         }
 
-        const auto s_Index = GetRandomNumber<size_t>(0, p_aElements.size() - 1);
+        const auto s_Index = GetRandomNumber<size_t>(0, std::ranges::size(p_aElements) - 1);
         return p_aElements[s_Index];
     }
 
