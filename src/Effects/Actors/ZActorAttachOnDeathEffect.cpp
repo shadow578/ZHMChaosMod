@@ -64,6 +64,11 @@ void ZActorAttachOnDeathEffect::OnSlowUpdate(const float32 p_fDeltaTime, const f
     const auto s_rPlayer = Utils::GetLocalPlayer();
     const auto s_rPlayerHead = Utils::GetPlayerHeadAttachEntity(s_rPlayer);
     const auto s_rPlayerSpatial = TEntityRef<ZSpatialEntity>(s_rPlayer.m_entityRef);
+    if (!s_rPlayerSpatial)
+    {
+        return;
+    }
+
     const auto s_mPlayerTransform = s_rPlayerSpatial.m_pInterfaceRef->GetObjectToWorldMatrix();
     for (auto& [s_rNearbyActor, s_fDistance] : Utils::GetNearbyActors(
              s_mPlayerTransform.Pos,
