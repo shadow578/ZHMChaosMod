@@ -21,13 +21,14 @@ ZYoutubePollVotingIntegration::ZYoutubePollVotingIntegration()
 
 void ZYoutubePollVotingIntegration::OnBroadcastConnected()
 {
-    if (!m_pCurrentBroadcast)
+    const auto s_pBroadcast = GetCurrentBroadcast();
+    if (!s_pBroadcast)
     {
         return;
     }
 
     // store poll updates
-    m_pCurrentBroadcast->SetOnPollUpdateCallback(
+    s_pBroadcast->SetOnPollUpdateCallback(
         [this](const YT::SLivePollDetails& p_Poll) {
             std::lock_guard s_Lock(m_PollDetailsMutex);
             m_CurrentPollDetails = p_Poll;
@@ -38,10 +39,12 @@ void ZYoutubePollVotingIntegration::OnBroadcastConnected()
 void ZYoutubePollVotingIntegration::StartVoteImpl()
 {
     m_pWorker->Enqueue(
-        [this]() {
+        [this, s_aOptions = m_aActiveVote]() {
             m_bVoteActive = false;
 
-            if (!m_pCurrentBroadcast || !m_pCurrentBroadcast->IsConnected())
+            // keep the connection alive while we use it, the user may disconnect at any time
+            const auto s_pBroadcast = GetCurrentBroadcast();
+            if (!s_pBroadcast || !s_pBroadcast->IsConnected())
             {
                 return;
             }
@@ -58,7 +61,7 @@ void ZYoutubePollVotingIntegration::StartVoteImpl()
             if (s_ExistingPoll)
             {
                 Logger::Debug(TAG "Ending existing YouTube live poll before starting a new one");
-                if (!m_pCurrentBroadcast->EndLivePoll(s_ExistingPoll))
+                if (!s_pBroadcast->EndLivePoll(s_ExistingPoll))
                 {
                     Logger::Debug(TAG "Failed to end existing YouTube live poll");
                 }
@@ -69,8 +72,8 @@ void ZYoutubePollVotingIntegration::StartVoteImpl()
             s_Poll.m_sQuestionText = "Vote for the next effect!";
 
             s_Poll.m_aOptions.clear();
-            s_Poll.m_aOptions.reserve(m_aActiveVote.size());
-            for (const auto s_pEffect : m_aActiveVote)
+            s_Poll.m_aOptions.reserve(s_aOptions.size());
+            for (const auto& s_pEffect : s_aOptions)
             {
                 s_Poll.m_aOptions.push_back({s_pEffect->GetDisplayName(true)});
 
@@ -80,7 +83,7 @@ void ZYoutubePollVotingIntegration::StartVoteImpl()
                 }
             }
 
-            if (m_pCurrentBroadcast->CreateLivePoll(s_Poll))
+            if (s_pBroadcast->CreateLivePoll(s_Poll))
             {
                 Logger::Debug(TAG "Started YouTube live poll with {} options", s_Poll.m_aOptions.size());
 
@@ -115,14 +118,16 @@ std::shared_ptr<IChaosEffect> ZYoutubePollVotingIntegration::EndVoteImpl()
     // attempt to end the live poll asynchronously
     m_pWorker->Enqueue(
         [this, s_FinalPollDetails]() {
-            if (!m_pCurrentBroadcast || !m_pCurrentBroadcast->IsConnected())
+            // keep the connection alive while we use it, the user may disconnect at any time
+            const auto s_pBroadcast = GetCurrentBroadcast();
+            if (!s_pBroadcast || !s_pBroadcast->IsConnected())
             {
                 return;
             }
 
             auto s_PollToEnd = s_FinalPollDetails;
 
-            m_pCurrentBroadcast->EndLivePoll(s_PollToEnd);
+            s_pBroadcast->EndLivePoll(s_PollToEnd);
             Logger::Debug(TAG "Ended YouTube live poll async");
         }
     );
@@ -192,7 +197,8 @@ void ZYoutubePollVotingIntegration::DrawConfigUI()
 
 void ZYoutubePollVotingIntegration::DrawOverlayUI()
 {
-    if (!m_pCurrentBroadcast || !m_pCurrentBroadcast->IsConnected())
+    const auto s_pBroadcast = GetCurrentBroadcast();
+    if (!s_pBroadcast || !s_pBroadcast->IsConnected())
     {
         ImGui::Text("Not connected to a YouTube broadcast.");
         return;

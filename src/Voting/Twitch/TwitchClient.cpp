@@ -141,7 +141,8 @@ void TwitchClient::RunServer()
 
         m_pServer->setOnConnectionCallback(
             [this, &s_bTokenReceived](ix::HttpRequestPtr p_Request, std::shared_ptr<ix::ConnectionState>) -> ix::HttpResponsePtr {
-                Logger::Debug(TAG "HTTP request: {} {}", p_Request->method, p_Request->uri);
+                // don't log query params, they contain the access token
+                Logger::Debug(TAG "HTTP request: {} {}", p_Request->method, p_Request->uri.substr(0, p_Request->uri.find('?')));
 
                 // Serve the token capture page at the root
                 if (p_Request->uri == "/")

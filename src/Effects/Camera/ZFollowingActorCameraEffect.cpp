@@ -57,6 +57,7 @@ void ZFollowingActorCameraEffect::Start()
     SMatrix s_mPlayerTransform;
     if (!Utils::GetPlayerTransform(s_mPlayerTransform))
     {
+        Stop();
         return;
     }
     const auto s_vPlayerPosition = s_mPlayerTransform.Pos;
@@ -71,10 +72,17 @@ void ZFollowingActorCameraEffect::Start()
     if (s_arActors.size() < 1)
     {
         Logger::Error(TAG "No nearby actor found!");
+        Stop();
         return;
     }
 
     MakeActorFollowingCameraPerson(s_arActors[0].first);
+
+    // without a head to attach to, the camera would just be stuck in place
+    if (!m_rFollowingActorHeadAttach)
+    {
+        Stop();
+    }
 }
 
 void ZFollowingActorCameraEffect::Stop()

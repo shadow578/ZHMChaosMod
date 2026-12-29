@@ -30,29 +30,34 @@ void ZCameraEffectBase::Start()
     if (!EnsureCameraEntity())
     {
         Logger::Debug(TAG "Could not spawn camera entity.");
-        m_bIsAvailable = false;
         return;
     }
 
-    if (!Utils::GetActiveCamera(m_OriginalCameraEntity))
+    // only store the original camera once we know it's the right one, Stop() will switch back to it.
+    ZEntityRef s_rActiveCamera;
+    if (!Utils::GetActiveCamera(s_rActiveCamera))
     {
         Logger::Error(TAG "Could not get active camera entity.");
         return;
     }
 
-    if (!Utils::IsMainHitmanCamera(m_OriginalCameraEntity))
+    if (!Utils::IsMainHitmanCamera(s_rActiveCamera))
     {
         Logger::Error(TAG "Active camera entity is not the main Hitman camera, aborting");
         return;
     }
 
+    m_OriginalCameraEntity = s_rActiveCamera;
     m_bEffectCameraActive = Utils::SetActiveCamera(m_EffectCameraEntity);
 }
 
 void ZCameraEffectBase::Stop()
 {
-    if (!m_OriginalCameraEntity)
+    // if we never switched cameras, there's nothing to restore
+    if (!m_bEffectCameraActive || !m_OriginalCameraEntity)
     {
+        m_bEffectCameraActive = false;
+        m_OriginalCameraEntity = {};
         return;
     }
 

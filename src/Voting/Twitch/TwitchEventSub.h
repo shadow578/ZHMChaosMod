@@ -83,11 +83,6 @@ class TwitchEventSub
     void HandleNotificationMessage(const std::string& p_sPayload);
 
     /**
-     * Handle reconnect messages.
-     */
-    void HandleReconnectMessage(const std::string& p_sPayload);
-
-    /**
      * Subscribe to channel.chat.message events.
      */
     void SubscribeToChatMessages();

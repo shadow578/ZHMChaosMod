@@ -117,7 +117,10 @@ void TwitchEventSub::OnMessage(const ix::WebSocketMessagePtr& p_Msg)
             }
             else if (s_sMessageType == "session_reconnect")
             {
-                HandleReconnectMessage(p_Msg->str);
+                // nothing to do: this connection keeps working until twitch closes it, after which the websocket
+                // reconnects automatically and we subscribe again on the welcome message.
+                // we cannot replace the websocket here, as this callback runs on its own thread.
+                Logger::Debug(TAG "Received reconnect message, connection will be re-established when closed");
             }
             else if (s_sMessageType == "revocation")
             {
@@ -180,43 +183,6 @@ void TwitchEventSub::HandleNotificationMessage(const std::string& p_sPayload)
     catch (const json::exception& e)
     {
         Logger::Error(TAG "Failed to parse notification: {}", e.what());
-    }
-}
-
-void TwitchEventSub::HandleReconnectMessage(const std::string& p_sPayload)
-{
-    try
-    {
-        const auto s_Json = json::parse(p_sPayload);
-        const auto s_sReconnectUrl = s_Json["payload"]["session"]["reconnect_url"].get<std::string>();
-
-        Logger::Debug(TAG "Received reconnect message, reconnecting to: {}", s_sReconnectUrl);
-
-        // Create new WebSocket connection to the reconnect URL
-        auto s_pNewWebSocket = std::make_unique<ix::WebSocket>();
-        s_pNewWebSocket->setUrl(s_sReconnectUrl);
-        s_pNewWebSocket->setOnMessageCallback([this](const ix::WebSocketMessagePtr& msg) {
-            OnMessage(msg);
-        });
-
-        // Acquire lock before modifying shared state
-        // Stop old socket, swap in new one, then start new one
-        {
-            std::lock_guard s_Lock(m_Mutex);
-            if (m_pWebSocket)
-            {
-                m_pWebSocket->stop();
-            }
-            m_pWebSocket = std::move(s_pNewWebSocket);
-        }
-
-        // Start the new WebSocket outside the lock to avoid potential deadlock
-        // with the callback trying to acquire the lock
-        m_pWebSocket->start();
-    }
-    catch (const json::exception& e)
-    {
-        Logger::Error(TAG "Failed to parse reconnect message: {}", e.what());
     }
 }
 

@@ -13,6 +13,12 @@
 
 #define TAG "[ZActorSpawnerDbgEffect] "
 
+void ZActorSpawnerDbgEffect::OnClearScene()
+{
+    m_rTargetActor = {};
+    ZActorSpawnerEffectBase::OnClearScene();
+}
+
 void ZActorSpawnerDbgEffect::OnDrawDebugUI()
 {
     ZActorSpawnerEffectBase::OnDrawDebugUI();

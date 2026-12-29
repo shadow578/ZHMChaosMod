@@ -42,7 +42,6 @@ class ZTemplateEntitySpawner : public ZResourceProvider
         if (const auto s_EntityRef = Spawn())
         {
             return TEntityRef<T>(s_EntityRef);
-            ;
         }
 
         return {};
@@ -67,5 +66,10 @@ class ZTemplateEntitySpawner : public ZResourceProvider
     std::string ToString() const;
 
   private:
+    /**
+     * Delete the entity, running any type-specific cleanup required beforehand.
+     */
+    static void DeleteEntity(const ZEntityRef& p_rEntity);
+
     std::vector<ZEntityRef> m_aSpawnedEntities;
 };

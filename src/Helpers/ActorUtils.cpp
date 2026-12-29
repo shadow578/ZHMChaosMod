@@ -1,11 +1,15 @@
 #include "ActorUtils.h"
 #include "Math.h"
 
+#include <algorithm>
+
 #include <Logging.h>
 
 #include <Glacier/ZSpatialEntity.h>
 #include <Glacier/ZOutfit.h>
 #include <Glacier/ZContentKitManager.h>
+#include <Glacier/ZDelegate.h>
+#include <Glacier/TArray.h>
 
 #include "Helpers/EntityUtils.h"
 #include "Entity/EntityIds.h"
@@ -105,7 +109,10 @@ std::vector<std::pair<TEntityRef<ZActor>, float32>> Utils::GetNearbyActors(
 
     if (p_nMaxCount == 1)
     {
-        s_aNearbyActors.emplace_back(s_rClosestActor, s_fClosestDistance);
+        if (s_rClosestActor)
+        {
+            s_aNearbyActors.emplace_back(s_rClosestActor, s_fClosestDistance);
+        }
         return s_aNearbyActors;
     }
 
@@ -341,4 +348,53 @@ Utils::EActorStateFlags Utils::GetActorState(const TEntityRef<ZActor> p_rActor)
         s_State |= EActorStateFlags::Armed;
 
     return s_State;
+}
+
+void Utils::DeactivateActor(TEntityRef<ZActor> p_rActor)
+{
+    if (!p_rActor)
+    {
+        return;
+    }
+
+    // deleting the entity tears down the entities that make up an actor one by one, which may destroy
+    // ZActor::m_pAnimatedActor before ZActor::Deactivate runs. Deactivate then dereferences it without a null check.
+    // so, deactivate while the actor is still fully intact.
+    // ZActor::Deactivate does nothing if the actor isn't active, so the engine calling it again later is fine.
+    ZActor* s_pActor = p_rActor.m_pInterfaceRef;
+    s_pActor->Deactivate(0);
+
+    // ZActor::Activate binds a callback to the character's outfit changed event *before* bailing out if there's no outfit.
+    // the engine activates runtime-spawned actors before we can set the outfit, so after activating the actor again manually,
+    // the callback is bound twice. ZActor::Deactivate only removes one of them.
+    // the other is then invoked while the character is destroyed, and crashes since m_pAnimatedActor is gone.
+    constexpr size_t c_nOutfitLoaderOffset = 0xC0; // ZCharacterTemplateAspect
+    constexpr size_t c_nEventOffset = 0x48;        // outfit loader
+
+    const auto s_pCharacter = reinterpret_cast<uintptr_t>(s_pActor->m_rCharacter.m_pInterfaceRef);
+    if (!s_pCharacter)
+    {
+        return;
+    }
+
+    const auto s_pOutfitLoader = *reinterpret_cast<uintptr_t*>(s_pCharacter + c_nOutfitLoaderOffset);
+    if (!s_pOutfitLoader)
+    {
+        return;
+    }
+
+    // ZDelegate is too large to be stored inline, so the inline flag is only set if the array was never used.
+    auto& s_aDelegates = *reinterpret_cast<TArray<ZDelegate<void()>>*>(s_pOutfitLoader + c_nEventOffset);
+    if (s_aDelegates.hasInlineFlag())
+    {
+        return;
+    }
+
+    s_aDelegates.m_pEnd = std::remove_if(
+        s_aDelegates.m_pBegin,
+        s_aDelegates.m_pEnd,
+        [s_pActor](const ZDelegate<void()>& p_Delegate) {
+            return p_Delegate.pInst == s_pActor;
+        }
+    );
 }

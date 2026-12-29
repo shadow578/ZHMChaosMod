@@ -13,9 +13,9 @@ void ZRepositoryPatchEffectBase::LoadResources()
 
 void ZRepositoryPatchEffectBase::OnClearScene()
 {
+    // note: ChaosMod resets the repository once all effects are done with it.
+    // don't do it here, as other effects may still hold patches at this point.
     m_aPatches.clear();
-
-    ZHMRepositoryHelper::GetInstance().Reset();
 }
 
 void ZRepositoryPatchEffectBase::Stop()

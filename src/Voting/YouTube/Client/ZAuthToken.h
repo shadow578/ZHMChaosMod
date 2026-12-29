@@ -3,6 +3,8 @@
 
 #include <string>
 #include <memory>
+#include <atomic>
+#include <condition_variable>
 #include <mutex>
 #include <thread>
 
@@ -90,7 +92,7 @@ class ZAuthToken
     bool RefreshToken();
 
   private: // auto-refresh
-    mutable std::recursive_mutex m_AutoRefreshMutex;
+    std::mutex m_AutoRefreshMutex;
     std::thread m_AutoRefreshThread;
     std::atomic<bool> m_bAutoRefreshRunning{false};
     std::condition_variable m_AutoRefreshCv;

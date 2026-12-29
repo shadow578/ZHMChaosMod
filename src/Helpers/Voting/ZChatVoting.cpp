@@ -127,7 +127,7 @@ int ZChatVoting::ParseVoteOption(const std::string& p_sMessage)
         s_cVote = s_sTrimmed[1];
     }
 
-    if (!std::isdigit(s_cVote))
+    if (!std::isdigit(static_cast<unsigned char>(s_cVote)))
     {
         return -1;
     }

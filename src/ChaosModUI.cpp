@@ -153,7 +153,9 @@ void ChaosMod::DrawConfigurationContents()
 {
     if (ImGui::Checkbox("Enabled", &m_bUserEnabled))
     {
-        UpdateEffectTimerEnabled();
+        DeferToFrameUpdate([this]() {
+            UpdateEffectTimerEnabled();
+        });
     }
 
     if (ImGui::IsItemHovered())
@@ -267,7 +269,7 @@ void ChaosMod::DrawUnlockersContents()
 
         if (ImGui::Button(s_Unlocker->GetDisplayName().c_str()))
         {
-            m_qDeferredFrameUpdateActions.push([this, s_Unlocker = s_Unlocker.get()]() {
+            DeferToFrameUpdate([this, s_Unlocker = s_Unlocker.get()]() {
                 Logger::Info(TAG "Starting unlocker '{}'", s_Unlocker->GetName());
                 s_Unlocker->Start();
             });
@@ -588,7 +590,13 @@ void ChaosMod::DrawOverlayContents()
     GetCurrentVotingIntegration()->DrawOverlayUI();
 
     ImGui::SeparatorText("Active Effects");
-    for (const auto& s_ActiveEffect : m_aActiveEffects)
+    std::vector<SActiveEffect> s_aActiveEffects;
+    {
+        std::lock_guard s_Lock(m_ActiveEffectsMutex);
+        s_aActiveEffects = m_aActiveEffects;
+    }
+
+    for (const auto& s_ActiveEffect : s_aActiveEffects)
     {
         float32 s_fPercentRemaining = 0.0f;
         std::string s_sOverlayText = s_ActiveEffect.m_pEffect->GetDisplayName(false);
@@ -755,7 +763,7 @@ void ChaosMod::DrawEffectDebugPane()
     ImGui::BeginDisabled(!m_pEffectForDebug->Available());
     if (ImGui::Button("Start() now"))
     {
-        m_qDeferredFrameUpdateActions.push([this]() {
+        DeferToFrameUpdate([this]() {
             Logger::Info(TAG "Calling Start() for '{}'", m_pEffectForDebug->GetName());
             m_fDebugEffectRemainingTime = 30.0f;
 
@@ -771,7 +779,7 @@ void ChaosMod::DrawEffectDebugPane()
 
     if (ImGui::Button("Stop() now"))
     {
-        m_qDeferredFrameUpdateActions.push([this]() {
+        DeferToFrameUpdate([this]() {
             Logger::Info(TAG "Calling Stop() for '{}'", m_pEffectForDebug->GetName());
 
             ZPerfCounter s_Counter;
@@ -800,7 +808,7 @@ void ChaosMod::DrawEffectDebugPane()
 
     if (ImGui::Button("Trigger Effect Activation"))
     {
-        m_qDeferredFrameUpdateActions.push([this]() {
+        DeferToFrameUpdate([this]() {
             ActivateEffect(m_pEffectForDebug);
         });
     }

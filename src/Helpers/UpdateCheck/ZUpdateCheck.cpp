@@ -74,10 +74,16 @@ void ZUpdateCheck::CheckUpdatesInternal()
         return;
     }
 
-    json s_ResponseJson;
+    std::string s_sName, s_sTagName;
+    bool s_bIsPrerelease = false, s_bIsDraft = false;
     try
     {
-        s_ResponseJson = json::parse(s_pResponse->body);
+        // note: value() throws if a field has an unexpected type (e.g. null)
+        const auto s_ResponseJson = json::parse(s_pResponse->body);
+        s_sName = s_ResponseJson.value("name", "");
+        s_sTagName = s_ResponseJson.value("tag_name", "");
+        s_bIsPrerelease = s_ResponseJson.value("prerelease", false);
+        s_bIsDraft = s_ResponseJson.value("draft", false);
     }
     catch (const json::exception& e)
     {
@@ -88,11 +94,6 @@ void ZUpdateCheck::CheckUpdatesInternal()
         }
         return;
     }
-
-    const auto s_sName = s_ResponseJson.value("name", "");
-    const auto s_sTagName = s_ResponseJson.value("tag_name", "");
-    const auto s_bIsPrerelease = s_ResponseJson.value("prerelease", false);
-    const auto s_bIsDraft = s_ResponseJson.value("draft", false);
 
     if (s_sName.empty() || s_sTagName.empty())
     {

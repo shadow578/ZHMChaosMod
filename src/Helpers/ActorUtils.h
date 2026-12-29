@@ -139,4 +139,11 @@ namespace Utils
      * @param p_rActor Actor to get health status for.
      */
     EActorStateFlags GetActorState(const TEntityRef<ZActor> p_rActor);
+
+    /**
+     * Deactivate an actor in preparation for deleting its entity.
+     * Must be called before deleting a runtime-spawned actor, otherwise the game will crash.
+     * @param p_rActor Actor to deactivate. Not usable afterwards.
+     */
+    void DeactivateActor(TEntityRef<ZActor> p_rActor);
 }; // namespace Utils

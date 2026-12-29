@@ -40,6 +40,9 @@ ChaosMod::~ChaosMod()
         p_pEffect->OnModUnload();
     });
 
+    const ZMemberDelegate<ChaosMod, void(const SGameUpdateEvent&)> s_Delegate(this, &ChaosMod::OnFrameUpdate);
+    Globals::GameLoopManager->UnregisterFrameUpdate(s_Delegate, 1, EUpdateMode::eUpdatePlayMode);
+
     m_EffectTimer.Deinitialize();
     m_SlowUpdateTimer.Deinitialize();
 }
@@ -115,15 +118,31 @@ void ChaosMod::OnFrameUpdate(const SGameUpdateEvent& p_UpdateEvent)
         )
     );
 
-    while (!m_qDeferredFrameUpdateActions.empty())
-    {
-        const auto& s_Action = m_qDeferredFrameUpdateActions.front();
-        s_Action();
-
-        m_qDeferredFrameUpdateActions.pop();
-    }
+    RunDeferredFrameUpdateActions();
 
     UpdateTestMode(static_cast<float32>(p_UpdateEvent.m_GameTimeDelta.ToSeconds()));
+}
+
+void ChaosMod::DeferToFrameUpdate(std::function<void()> p_Action)
+{
+    std::lock_guard s_Lock(m_DeferredFrameUpdateActionsMutex);
+    m_qDeferredFrameUpdateActions.push(std::move(p_Action));
+}
+
+void ChaosMod::RunDeferredFrameUpdateActions()
+{
+    // take all pending actions, so we don't hold the lock while running them
+    std::queue<std::function<void()>> s_qActions;
+    {
+        std::lock_guard s_Lock(m_DeferredFrameUpdateActionsMutex);
+        s_qActions.swap(m_qDeferredFrameUpdateActions);
+    }
+
+    while (!s_qActions.empty())
+    {
+        s_qActions.front()();
+        s_qActions.pop();
+    }
 }
 
 void ChaosMod::ForeachEffect(const bool p_bIsLifecycleCall, std::function<void(std::shared_ptr<IChaosEffect> p_pEffect)> p_Callback)
@@ -153,25 +172,11 @@ void ChaosMod::OnEffectSlowUpdate()
 
 void ChaosMod::OnLoadOrClearScene()
 {
-    // ensure all active effects are stopped before unload
-    for (auto& s_ActiveEffect : m_aActiveEffects)
-    {
-        if (s_ActiveEffect.m_pEffect && s_ActiveEffect.m_pEffect->Available())
-        {
-            s_ActiveEffect.m_pEffect->Stop();
-        }
-    }
-
+    // ensure all active effects are stopped before unload.
+    // disabling the timer also stops all active effects and ends the current vote.
     m_bModEnabled = false;
     UpdateEffectTimerEnabled();
     m_EffectTimer.Reset();
-
-    m_aActiveEffects.clear();
-
-    if (auto s_pVoting = GetCurrentVotingIntegration())
-    {
-        s_pVoting->EndVote();
-    }
 }
 
 void ChaosMod::LoadConfiguration()
@@ -221,7 +226,11 @@ void ChaosMod::UpdateEffectTimerEnabled()
     if (s_bEnable)
     {
         // on enable, prepare first vote
-        OnEffectTimerTrigger();
+        // skip if already enabled, as this would end the current vote early
+        if (!m_EffectTimer.m_bEnable)
+        {
+            OnEffectTimerTrigger();
+        }
     }
     else
     {
@@ -234,7 +243,10 @@ void ChaosMod::UpdateEffectTimerEnabled()
             }
         }
 
-        m_aActiveEffects.clear();
+        {
+            std::lock_guard s_Lock(m_ActiveEffectsMutex);
+            m_aActiveEffects.clear();
+        }
 
         if (auto s_pVoting = GetCurrentVotingIntegration())
         {
