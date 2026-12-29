@@ -1,5 +1,6 @@
 #include "ZTemplateEntitySpawner.h"
 
+#include <Glacier/ZActor.h>
 #include <Glacier/ZModule.h>
 #include <Glacier/ZScene.h>
 #include <Glacier/SExternalReferences.h>
@@ -7,6 +8,8 @@
 #include <Globals.h>
 #include <Functions.h>
 #include <Logging.h>
+
+#include "Helpers/ActorUtils.h"
 
 #define TAG "[ZTemplateEntitySpawner] "
 
@@ -79,6 +82,17 @@ void ZTemplateEntitySpawner::Despawn(ZEntityRef p_rEntity)
         m_aSpawnedEntities.end()
     );
 
+    DeleteEntity(p_rEntity);
+}
+
+void ZTemplateEntitySpawner::DeleteEntity(const ZEntityRef& p_rEntity)
+{
+    // deleting an actor without deactivating it first crashes the game, see DeactivateActor for details.
+    if (const auto s_rActor = TEntityRef<ZActor>(p_rEntity))
+    {
+        Utils::DeactivateActor(s_rActor);
+    }
+
     Functions::ZEntityManager_DeleteEntity->Call(Globals::EntityManager, p_rEntity, {});
 }
 
@@ -89,7 +103,7 @@ void ZTemplateEntitySpawner::DespawnAll()
         // note: not using Despawn() here to avoid modifying m_aSpawnedEntities while iterating over it
         if (s_Entity)
         {
-            Functions::ZEntityManager_DeleteEntity->Call(Globals::EntityManager, s_Entity, {});
+            DeleteEntity(s_Entity);
         }
     }
 

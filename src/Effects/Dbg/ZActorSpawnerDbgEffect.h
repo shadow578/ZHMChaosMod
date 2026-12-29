@@ -9,6 +9,7 @@ class ZActorSpawnerDbgEffect final : public ZActorSpawnerEffectBase
   public:
     void Start() override {}
 
+    void OnClearScene() override;
     void OnDrawDebugUI() override;
 
     bool IsEnabled() const override
